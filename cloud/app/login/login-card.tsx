@@ -165,7 +165,7 @@ export function LoginCard({ authStart, error }: { authStart: string; error: stri
 const CSS = `
 .prsa-login{position:fixed;inset:0;display:grid;place-items:center;padding:24px;overflow:auto;
   font-family:var(--font-geist, 'Geist'),-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --lp-bg:#f8fafc;--lp-tx:#09090b;--lp-tx-2:rgba(9,9,11,.55);--lp-tx-3:rgba(9,9,11,.45);
+  --lp-bg:#f8fafc;--lp-tx:#09090b;--lp-tx-2:rgba(9,9,11,.66);--lp-tx-3:rgba(9,9,11,.62);
   --lp-card:rgba(9,9,11,.03);--lp-border:rgba(9,9,11,.12);--lp-grid:rgba(9,9,11,.05);
   --lp-err:#dc2626;--lp-err-bg:rgba(220,38,38,.08);--lp-err-border:rgba(220,38,38,.25);
   --lp-shadow:0 1px 2px rgba(0,0,0,.06),0 24px 48px rgba(0,0,0,.08);
