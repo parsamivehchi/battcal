@@ -1,4 +1,4 @@
-// Adapted from the netstats shell (derived from @aecom/ui AppShell). Sidebar +
+// Adapted from the netstats shell (derived from a shared AppShell). Sidebar +
 // scrollable content column; digit keys 1-5 jump between views (URL-routed).
 import { useEffect, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';

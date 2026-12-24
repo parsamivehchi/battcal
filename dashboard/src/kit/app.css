@@ -6,11 +6,11 @@
 @source '../';
 @source '../../../cloud/app';
 
-/* Class-based dark mode (Tailwind v4) - mirrors the aecom platform. */
+/* Class-based dark mode (Tailwind v4) - mirrors the shared platform. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Shared @theme alias block (inlined: Tailwind v4 drops @theme from a plain @import).
-   Vendored from the aecom platform apps. Bridges the runtime tokens in kit/theme.css
+   Vendored from the shared platform apps. Bridges the runtime tokens in kit/theme.css
    to Tailwind utility classes (bg-card, text-text, text-accent, border-card-border,
    bg-form-bg, ...) used by the vendored shell + primitives. */
 @theme {

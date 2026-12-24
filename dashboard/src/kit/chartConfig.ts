@@ -1,4 +1,4 @@
-// Vendored from aecom.engineering/packages/charts/src/config.ts. Theme-aware chart
+// Vendored from a shared charts package (config.ts). Theme-aware chart
 // config for Recharts. Series colors come two ways:
 //   - CHART.* / SERIES_VARS: CSS-var strings for direct fill/stroke props (they resolve
 //     against the --chart-* tokens in kit/theme.css, so charts recolor on theme switch).

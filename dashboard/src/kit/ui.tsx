@@ -1,4 +1,4 @@
-// Shared UI primitives, vendored from the aecom.engineering charts package (via the
+// Shared UI primitives, vendored from a shared charts package (via the
 // netstats copy) and extended with the TimeOps KPI-tile grammar (icon chip + delta +
 // optional progress bar). Every color is a theme token so all 5 themes work untouched.
 import type { ReactNode } from 'react';
@@ -110,7 +110,7 @@ export function Kpi({
   );
 }
 
-// Card + title header for a chart body (the aecom ChartCard grammar).
+// Card + title header for a chart body (the shared ChartCard grammar).
 export function ChartCard({
   title,
   subtitle,
