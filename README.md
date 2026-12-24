@@ -1,262 +1,154 @@
-# BattCal
+<p align="center">
+  <a href="https://mivehchi.app/battcal/"><picture><source media="(prefers-color-scheme: dark) and (min-width: 601px)" srcset="docs/readme/hero-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-phone-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/hero-phone-light.svg"><img alt="BattCal: battery band cycling and full-range calibration for Apple Silicon MacBooks. Needs: Apple Silicon Mac. Charging by: batt, charlie0129. Licence: PolyForm NC." src="docs/readme/hero-light.svg"></picture></a>
+</p>
 
-**Battery band cycling for Apple Silicon MacBooks: longevity 10-90% by default, full-range calibration on demand. Native menu bar app + live web dashboard.**
+BattCal cycles the battery of an Apple Silicon MacBook while it stays plugged in: 10-90% by default, or full 5-100% calibration passes when you ask. **It changes how your battery is charged and drained**, so read [what it does](#what-it-does-to-your-battery) first.
 
-## Modes
+<p align="center">
+  <a href="#what-it-does-to-your-battery"><picture><source media="(prefers-color-scheme: dark) and (min-width: 1280px)" srcset="docs/readme/card-effect-dark.svg"><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/readme/card-effect-phone-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-effect-mid-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/card-effect-phone-light.svg"><source media="(max-width: 1279px)" srcset="docs/readme/card-effect-mid-light.svg"><img alt="Your battery: What each mode does to it, and the risks. Read first. Read." src="docs/readme/card-effect-light.svg"></picture></a>
+  <a href="#install"><picture><source media="(prefers-color-scheme: dark) and (min-width: 1280px)" srcset="docs/readme/card-install-dark.svg"><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/readme/card-install-phone-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-install-mid-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/card-install-phone-light.svg"><source media="(max-width: 1279px)" srcset="docs/readme/card-install-mid-light.svg"><img alt="Install: Starts paused. Nothing changes until you resume. Terminal. Set up." src="docs/readme/card-install-light.svg"></picture></a>
+  <a href="#undo-it"><picture><source media="(prefers-color-scheme: dark) and (min-width: 1280px)" srcset="docs/readme/card-undo-dark.svg"><source media="(prefers-color-scheme: dark) and (max-width: 600px)" srcset="docs/readme/card-undo-phone-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/card-undo-mid-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/card-undo-phone-light.svg"><source media="(max-width: 1279px)" srcset="docs/readme/card-undo-mid-light.svg"><img alt="Undo it: Back to normal charging, or remove it all. Any time. Steps." src="docs/readme/card-undo-light.svg"></picture></a>
+</p>
 
-| Mode | Band | What it does |
+<p align="center">
+  <a href="#what-it-does-to-your-battery">Your battery</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#undo-it">Undo it</a> ·
+  <a href="docs/guide.md">Guide</a> ·
+  <a href="https://github.com/parsamivehchi/battcal/releases">Releases</a> ·
+  <a href="https://mivehchi.app/battcal/">Product page</a>
+</p>
+
+<p align="center">
+  <a href="https://mivehchi.app/battcal/"><picture><source media="(prefers-color-scheme: dark) and (min-width: 601px)" srcset="docs/readme/strip-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/strip-phone-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/strip-phone-light.svg"><img alt="10-90%: Longevity, the default band. 5-100%: Calibration pass, then a 1 hour hold at full. 15 s: How often the engine checks while running. Paused: How it installs: normal charging until you resume" src="docs/readme/strip-light.svg"></picture></a>
+</p>
+
+## The menu bar switch
+
+One click picks Longevity, Calibration or Normal charging. The pictures on this page use made-up sample data.
+
+<p align="center">
+  <a href="https://github.com/parsamivehchi/battcal/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/popover-dark.svg"><img alt="The BattCal menu bar popover with sample data. 62 percent, draining to 10 percent with a 96 W adapter plugged in. A warning reads: CPU is power-throttled, with a 30 minute benchmark break button. A 3 hour chart, then three modes: Longevity (selected), Calibration and Normal charging. True health 85.0 percent, Apple says 91 percent, 212 cycles." src="docs/readme/popover-light.svg"></picture></a>
+</p>
+
+## What it does to your battery
+
+While the charger is plugged in, BattCal cuts the adapter in software, so the Mac runs on its battery. At the bottom of the band it turns the adapter back on and charges. Then it repeats.
+
+| Mode | What happens | Cycle count added |
 |---|---|---|
-| **Longevity** (default) | 10-90% | Cycles the battery inside the band while plugged in. Never reaches 100%, never sits at full. Lithium cells age fastest parked at high charge; this keeps yours moving in the healthy middle. |
-| **Calibration** (on demand) | 5-100% + 1h hold | Full-range passes that feed the gauge and macOS the data their health estimates re-learn from. Run it for a few days when the health numbers look stale, then switch back. |
-| **Paused / Off** | - | The software cut lifts instantly; the Mac charges to 100% like a normal Mac. Unplugging also auto-suspends cycling until AC returns. |
+| **Longevity** (default) | Drains to 10%, charges to 90%, repeats. It turns around before full. | About 0.8 per round |
+| **Calibration** | Drains to 5%, charges to 100%, holds 1 hour, repeats until you switch. | About 0.95 per pass |
+| **Normal charging** | BattCal stands aside and the adapter stays on. | None from BattCal |
 
-Switch modes from the menu bar app, the dashboard, or `echo longevity > /var/tmp/battcal.mode`.
+Unplug the charger and cycling stops until you plug in again.
 
-macOS shows you a battery health number ("Maximum Capacity") that is a heavily smoothed
-estimate computed by `powerd`. The battery's own gas gauge often disagrees, sometimes by
-10+ points, because months of shallow, plugged-in charging starve both estimators of the
-full-range discharge data they calibrate against.
+**Why calibrate.** The "Maximum Capacity" macOS shows is a smoothed estimate, and the battery's own gauge can disagree with it. Full-range passes give both fresh data. On the author's 2023 14" MacBook Pro the gauge's raw figure moved from 77.4% to 80.6% of design after one pass, while macOS read 89%. That is one machine, not a promise: your number can go up or down. [Why the numbers differ](docs/guide.md#why-the-numbers-disagree).
 
-BattCal automates the fix: it cycles your battery through complete, controlled
-calibration cycles (drain to 5% -> charge to 100% -> hold -> repeat) while the charger
-stays plugged in, so both the gauge and macOS re-learn the battery's true capacity.
+## What you need
 
-## What it looks like
-
-![BattCal dashboard - Overview](docs/dashboard-overview.png)
-
-![BattCal dashboard - Health](docs/dashboard-health.png)
-
-```
-menu bar (icon-only by default, so it stays clean):
-   [band glyph]    idle / holding - a battery-block mark, no redundant %
-   ⚡ +38W · 1:12   charging - watts + time to full
-   ⇣ -22W          draining in calibration
-   ⏸               paused - normal charging
-   ⚠               server unreachable
-```
-
-Left-click opens the popover; right-click the menu bar item cycles the readout
-(icon only -> time left -> watts -> true health -> watts + time). Icon only is the
-default, and macOS already shows the charge %, so BattCal never repeats it.
-
-One click on **Normal charging** in the popover pauses everything and charges at full
-speed; one click on **Longevity** or **Calibration** picks the cycle back up. Every
-completed cycle appends a row to a CSV so you can watch the numbers converge:
-
-```csv
-date,cycle_count,raw_mAh,nominal_mAh,apple_health
-2026-07-01 20:34,352,4888,5038,89%
-```
-
-## Why the numbers disagree (the 30-second version)
-
-For a 2023 MacBook Pro 14" that read **89%** in System Settings, the gauge itself said:
-
-| Source (read from the bq40z651 gauge) | Value | % of design |
-|---|---|---|
-| AppleRawMaxCapacity (what coconutBattery shows) | 4,700 mAh | 77.4% |
-| NominalChargeCapacity | 4,850 mAh | 79.8% |
-| Apple's smoothed "Maximum Capacity" | | **89%** |
-
-Neither number is a lie: the raw value is the gauge's live usable-capacity estimate
-(which goes stale low under shallow usage), and Apple's number is a long-window filtered
-metric (which goes stale high). Full-range cycles give both estimators real data. After
-one BattCal cycle on that same machine, the raw estimate re-learned from 77.4% to 80.6%.
-Calibration converges on the truth, in whichever direction the truth lies.
-
-## How it works
-
-- **[batt](https://github.com/charlie0129/batt)** (open source) provides the one
-  superpower this needs: software-cutting the power adapter so the Mac runs on battery
-  while physically plugged in.
-- A tiny **LaunchAgent state machine** (`battcal-engine.sh`, ~400 lines of bash) does
-  drain -> charge -> hold -> repeat, with `caffeinate -i` holding the Mac awake during
-  drains so they actually progress.
-- **Plugged-in-only:** the engine detects the physical charger via `AdapterDetails` in
-  the SMC (which survives the software cut, unlike `ExternalConnected`). Unplug and it
-  instantly restores normal charging behavior and stops blocking sleep until AC returns.
-- A **native SwiftUI menu bar app** (`menubar/`, macOS 14+) shows a state-aware battery-block glyph plus an optional readout you right-click to cycle (icon only, watts + time, time-left, watts, or true health), a 3h sparkline, mode switcher, and one-click pause/off. Get it prebuilt from [Releases](https://github.com/parsamivehchi/battcal/releases) (no Xcode needed), or build it: `cd menubar && xcodegen && xcodebuild -project BattCalBar.xcodeproj -scheme BattCalBar -configuration Release -derivedDataPath build build`, then copy `BattCalBar.app` to /Applications. A lighter **SwiftBar plugin** (`swiftbar/`) remains for anyone who prefers it; run one or the other, not both.
-- A **web dashboard** (`dashboard/` + `server/`) with live charts: battery %, power flow, temperature, and health-per-cycle, band shading, cycle table, event log, mode/pause controls, and an Auto/Light/Dark theme that follows the system appearance.
-- Survives reboots. Pause state is a file (`/var/tmp/battcal.pause`), so anything can
-  toggle it: the menu bar, a Shortcut, cron, or you.
+- An Apple Silicon MacBook (the installer checks for Apple Silicon).
+- [Homebrew](https://brew.sh). The installer uses it to install [batt](https://github.com/charlie0129/batt), which does the charging control.
+- Your password, once: batt runs as a system service.
+- For the menu bar app: macOS 14 or later.
+- For the menu bar app and the dashboard: Node.js, to run the local server.
 
 ## Install
 
-Requirements: Apple Silicon Mac, [Homebrew](https://brew.sh).
+**1. The engine.** It installs **paused**, so nothing about your charging changes yet.
 
 ```sh
 git clone https://github.com/parsamivehchi/battcal.git
 cd battcal
-./install.sh                # engine + dashboard backend; add --swiftbar only if you
-                            # prefer the SwiftBar plugin over the native app below
+./install.sh
 ```
 
-The installer asks for your password once (the batt daemon is a system service).
-**BattCal installs paused**: nothing about your charging changes until you click
-**Resume Calibration** in the menu bar (or `rm /var/tmp/battcal.pause`).
+Add `--swiftbar` for a menu bar switch that needs no app and no Node.
 
-### Prebuilt menu bar app (no Xcode)
-
-Prefer not to build the Swift app? Download `BattCalBar.app` from the
-[latest release](https://github.com/parsamivehchi/battcal/releases/latest), unzip it, and
-move it to `/Applications`. It is ad-hoc signed (not notarized), so clear the download
-quarantine once: `xattr -dr com.apple.quarantine /Applications/BattCalBar.app` (or
-right-click the app, Open, Open). The app is the front-end for the engine + dashboard, so
-run `./install.sh` above for the backend either way.
-
-Maintainer: `./deploy.sh release vX.Y.Z` builds, ad-hoc signs, zips, and publishes the
-release (`--dry-run` previews the artifact without publishing).
-
-## Controls
-
-| Action | Menu bar app | Terminal |
-|---|---|---|
-| Pause + charge at full speed now | select **Normal charging** | `touch /var/tmp/battcal.pause` |
-| Resume cycling | select **Longevity** or **Calibration** | `rm /var/tmp/battcal.pause` |
-| Timed full-speed break (auto-resumes) | banner button during a drain | `echo $(($(date +%s)+1800)) > /var/tmp/battcal.pause` |
-| Watch live | Open dashboard (event log) | `tail -f ~/Library/Logs/battcal.log` |
-| Per-cycle history | Open dashboard (cycle table) | `open ~/Library/Logs/battcal-history.csv` |
-| Stop everything | Quit, then uninstall | `./uninstall.sh` |
-
-Config overrides live in `~/.battcal/config` (sourced by the engine). Only the
-variables the engine actually reads apply; these are their real names and defaults:
+**2. The server**, which the menu bar app and the dashboard talk to. `install.sh` does not install or start it. It runs for as long as this terminal stays open.
 
 ```sh
-LONGEVITY_LOW=10    # longevity band floor, percent
-LONGEVITY_HIGH=90   # longevity band ceiling, percent
-CALIBRATION_LOW=5   # calibration drain floor, percent
-HOLD_SECS=3600      # calibration: hold at 100% this long, seconds
-POLL=15             # check interval, seconds
-LOAD_THRESHOLD=8.0  # 1-min load average that counts as "CPU genuinely pegged"
-LOAD_RESUME=6.0     # resume draining only after load falls below this...
-RESUME_DEBOUNCE=3   # ...for this many consecutive polls
-LED_SCHEME=battcal  # battcal | truthful | off (see the LED table below)
-BATT=/opt/homebrew/bin/batt
+npm install --workspace dashboard
+npm run build --prefix dashboard
+node server/server.mjs
 ```
 
-## Home-only cycling (Wi-Fi gate)
+The dashboard is then at `http://localhost:4437`.
 
-The menu bar app can gate cycling on your Wi-Fi network, so BattCal drains only at
-home or the office and a plugged-in Mac in a cafe or meeting room charges like a
-normal Mac. Configure it in **Settings > Home Cycling**: toggle the gate and add your
-network names. The list ships empty; until you add a network, gated cycling stays off
-everywhere (fail-safe: BattCal never drains anywhere it has not been told is home).
-
-How it works: the app reads the current SSID (macOS requires Location permission for
-that - grant it once when prompted) and publishes an at-home signal to
-`/var/tmp/battcal-athome`. The engine treats a missing or stale (>90 s) signal as
-away, so quitting the app, revoking Location, or any glitch fails safe to normal
-charging. Turning the gate off cycles on every network, matching the pre-gate behavior.
-
-## Work schedule (cycle on weekdays, charge normally after hours)
-
-If your Mac lives on the charger during the workday but you want a stock Mac in the
-evenings and on weekends, give BattCal a schedule in **Settings > Work Schedule** (menu
-bar) or the **Work schedule** card (dashboard): pick the days and a start/end time
-(say Mon-Fri 8:00-18:00). Inside the window BattCal cycles as usual (the home Wi-Fi
-gate still applies on top); outside it the battery charges to 100% and stays there,
-exactly like a Mac without BattCal.
-
-Semantics worth knowing:
-
-- **Manual actions win until the next boundary.** Pause during work hours and it stays
-  paused until the window ends; resume (or pick a mode) in the evening and it cycles
-  until the next workday starts, then the schedule takes over again. To stop cycling
-  for longer than that, turn the schedule off.
-- The config lives in `~/.battcal/schedule` (`DAYS=12345`, `START=0800`, `END=1800`,
-  ISO weekdays 1=Mon..7=Sun); delete the file to disable. The engine enforces it by
-  writing a timed pause until the next window start, so `/api/status` shows the resume
-  time and the UIs label the state "Off hours".
-- API: `GET /api/schedule`, `POST /api/schedule` with
-  `{"enabled":true,"days":[1,2,3,4,5],"start":"08:00","end":"18:00"}` (header
-  `x-battcal: 1`), or `{"enabled":false}` to turn it off.
-- Overnight windows (end before start) are not supported; the window must fall inside
-  one calendar day.
-
-## Genius Bar prep & evidence report
-
-The dashboard has a collapsible "Genius Bar prep" card that turns BattCal's telemetry
-into an honest, printable AppleCare evidence one-pager. It leads with the macOS
-"Maximum Capacity" number and Condition flag (what Apple actually decides on), then
-documents real behavioral evidence computed from telemetry: estimated runtime,
-internal resistance (pack voltage vs current slope), any unexpected shutdowns
-(telemetry gaps at healthy charge), temperature ranges, and the degradation-vs-cycles
-projection. If the data shows no symptoms, it says so plainly and states the honest
-odds. "Start prep cycle" runs a full 5-100% calibration pass the evening before an
-appointment so macOS re-estimates capacity (it nudges the real number, it does not
-fake it). "Print / Save PDF" isolates the report for printing.
-
-The engine also fires a one-time macOS notification if the battery Condition ever
-changes to "Service Recommended" (the moment to book a visit).
-
-This is deliberately honest: it never fabricates symptoms and never suggests claiming
-the battery was drained to game the 80% threshold. Raw-gauge numbers are shown only as
-secondary "for your records" data, because Apple dismisses third-party readings.
-
-## The charger light is the status light
-
-BattCal drives the MagSafe LED so the connector itself tells you what is happening
-(the hardware has only amber and green diodes; no other colors are physically
-possible, so BattCal uses *states* instead):
-
-| LED (while plugged in) | Meaning |
-|---|---|
-| **Dark** | Draining in longevity mode. A normal Mac never shows a dark connector, so dark = BattCal is working. |
-| **Slow green pulse** | Calibration-mode drain (heartbeat, ~30s). |
-| **Amber** | Actually charging. |
-| **Green** | At target / full, not charging. |
-| Normal Apple behavior | Paused or off. |
-
-Opt out with `LED_SCHEME=truthful` (LED always reflects charging) or
-`LED_SCHEME=off` (never touch the LED) in `~/.battcal/config`.
-
-## Honesty and safety notes
-
-- **Calibration reveals the truth; it does not manufacture a number.** If you are hoping
-  to push a battery below a warranty threshold, know that the corrected reading can go
-  *up* (it did on the machine this was built on). What you get is accuracy.
-- Cycling adds normal wear (a 5-100% cycle is one cycle count). The engine never
-  discharges below 5% and macOS's own emergency hibernation remains the backstop.
-- During drain phases the Mac stays awake (idle sleep blocked). Lid-close sleep still
-  works and simply slows the drain to near zero until you reopen it.
-- `batt status` is broken on some macOS 26 firmware ("key has no data", upstream
-  [#91](https://github.com/charlie0129/batt/issues/91)); BattCal does not use it. Adapter
-  control, the only thing it needs, works.
-
-## Uninstall
+**3. The menu bar app.** Download `BattCalBar-v1.3.0-macos-arm64.zip` from [Releases](https://github.com/parsamivehchi/battcal/releases/latest), unzip it and move `BattCalBar.app` to `/Applications`. It is ad-hoc signed, not notarized, so clear the quarantine flag once:
 
 ```sh
-./uninstall.sh            # remove engine + plugin, restore normal charging
-./uninstall.sh --daemon   # also remove the batt system daemon
+xattr -dr com.apple.quarantine /Applications/BattCalBar.app
 ```
 
-## Development
+That download is older than the source here. To build the current app instead, see [Build the app](docs/guide.md#build-the-app).
 
-After editing the source, `./deploy.sh` rebuilds and redeploys every live surface
-(engine, dashboard server + SPA, menu bar app), verifies each, and never changes your
-charging. It auto-detects your install and derives all paths, so there is nothing to
-configure.
+**4. Allow cycling, then resume.** The app only lets BattCal cycle on Wi-Fi networks you list, and the list starts empty. In **Settings > Home Cycling**, allow Location (macOS needs it to read the network name) and add your network, or turn the limit off. Then pick **Longevity** or **Calibration**. Without the app, run `rm /var/tmp/battcal.pause`.
+
+## The dashboard
+
+Charge, power and temperature over time, health per cycle, the cycle table, the event log and the work schedule.
+
+<p align="center">
+  <a href="https://mivehchi.app/battcal/"><picture><source media="(prefers-color-scheme: dark) and (min-width: 601px)" srcset="docs/readme/charge-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/charge-phone-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/charge-phone-light.svg"><img alt="Dashboard chart with sample data: battery charge over 12 hours, moving up and down between 10 and 90 percent" src="docs/readme/charge-light.svg"></picture></a>
+</p>
+
+<p align="center">
+  <a href="https://mivehchi.app/battcal/"><picture><source media="(prefers-color-scheme: dark) and (min-width: 601px)" srcset="docs/readme/health-dark.svg"><source media="(prefers-color-scheme: dark)" srcset="docs/readme/health-phone-dark.svg"><source media="(max-width: 600px)" srcset="docs/readme/health-phone-light.svg"><img alt="Dashboard chart with sample data: health per cycle as percent of design capacity, with gauge raw, gauge nominal and Apple smoothed lines and a dashed line at 80 percent" src="docs/readme/health-light.svg"></picture></a>
+</p>
+
+## Risks and limits
+
+- **It uses up battery cycles**, for as long as it runs. BattCal has not been measured to make a battery last longer.
+- **You may unplug with little charge left**, as low as 10% in Longevity or 5% in Calibration.
+- **The Mac is slower for heavy work while draining.** The engine hands power back when the 1 minute load average reaches 8 (a value set on a 12-core Mac).
+- **Idle sleep is blocked during a drain.** The engine only checks the battery level while the Mac is awake.
+- **Any local user or program can control charging**: the installer starts batt with `--always-allow-non-root-access`.
+- **The charger light changes meaning.** While draining it goes dark in Longevity and pulses green in Calibration. [Light table](docs/guide.md#the-charger-light).
+- **It does not repair a battery** or choose the health number macOS reports.
+- `batt status` fails on some macOS 26 firmware ([batt #91](https://github.com/charlie0129/batt/issues/91)). BattCal does not use it.
+
+It is provided as is. The engine is one bash script: [read it](bin/battcal-engine.sh) before you trust it.
+
+## Undo it
+
+**Back to normal charging now** (within about 15 seconds): pick **Normal charging**, or run
 
 ```sh
-./deploy.sh                 # build + deploy + verify everything
-./deploy.sh [engine|server|dashboard|menubar|verify|release vX.Y.Z]
-./deploy.sh --dry-run       # show what it would do, run nothing
-./scripts/check.sh          # the quality gate deploy.sh runs first (read-only)
+touch /var/tmp/battcal.pause
 ```
 
-The deployed engine is generated from `bin/battcal-engine.sh` (the single source);
-edit that file, not the deployed copy.
+**If charging looks stuck**, turn the adapter back on directly. Pause first, or a running engine may cut it again.
 
-## Credits and license
+```sh
+/opt/homebrew/bin/batt adapter enable
+```
 
-- BattCal is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE)
-  (c) 2026 Parsa Mivehchi: free for personal and other noncommercial use. Commercial
-  use requires a license - see [COMMERCIAL.md](COMMERCIAL.md). Releases up to and
-  including v1.3.0 remain MIT.
-- Charging control by [batt](https://github.com/charlie0129/batt) (GPL-2.0), invoked as
-  an external binary; it is installed via Homebrew, not bundled here.
-- Menu bar rendering by [SwiftBar](https://github.com/swiftbar/SwiftBar) (MIT), optional.
+**Stop the engine but keep it installed**: in the dashboard's Settings page, choose **Quit BattCal engine**. A menu bar app built from this source has the same under **Quit > Quit and restore Apple charging**; the v1.3.0 download does not.
 
-*BattCal manipulates charging behavior. It is provided as-is; read the ~400 lines of
-bash before trusting it, which is the whole point of it being this small.*
+**Remove it**, from the cloned folder. This takes out the engine, the SwiftBar plugin, the settings in `~/.battcal` and the batt system service:
+
+```sh
+./uninstall.sh --daemon
+brew uninstall batt
+```
+
+The script leaves these, so remove them yourself:
+
+- `BattCalBar.app` in `/Applications` (turn off its launch at login setting first)
+- the server, if it is still running (Ctrl-C in its terminal)
+- logs: `~/Library/Logs/battcal*`
+- leftover state: `/var/tmp/battcal*`
+- SwiftBar itself, if you added it: `brew uninstall --cask swiftbar`
+
+## More
+
+- [Guide](docs/guide.md): controls, settings, home Wi-Fi, work schedule, Genius Bar report, development.
+- [Report a problem](https://github.com/parsamivehchi/battcal/issues).
+- [Product page](https://mivehchi.app/battcal/).
+
+## Licence and credits
+
+BattCal is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE), (c) 2026 Parsa Mivehchi: free for personal and other noncommercial use. It is not an open source licence. Commercial use needs a [commercial licence](COMMERCIAL.md). Releases up to and including v1.3.0 remain MIT.
+
+Charging control is by [batt](https://github.com/charlie0129/batt) (GPL-2.0), installed through Homebrew and run as a separate program. The optional menu bar plugin runs in [SwiftBar](https://github.com/swiftbar/SwiftBar) (MIT).
