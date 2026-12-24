@@ -18,4 +18,6 @@
 }
 @media (pointer: coarse) {
   .touch-tall { min-height: 44px; }
+  /* the kit's segmented control is 36 px; a finger gets 44 without editing the kit */
+  #bc-main [role='group'][aria-label] > button { min-height: 44px; min-width: 44px; }
 }

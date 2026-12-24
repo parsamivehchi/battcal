@@ -126,7 +126,7 @@ export function Activity() {
                     style={{ color: 'var(--tx)', background: e.id === current.id ? 'color-mix(in srgb, var(--accent) 12%, transparent)' : undefined }}
                   >
                     <span className="shrink-0" style={{ color: 'var(--tx-3)' }}>{e.time}</span>
-                    <span aria-hidden className="h-2 w-2 shrink-0 self-center rounded-full" style={{ background: COLOR[e.kind] }} />
+                    <span aria-hidden className="h-2 w-2 shrink-0 translate-y-[-1px] rounded-full" style={{ background: COLOR[e.kind] }} />
                     <span className="min-w-0 break-words">{e.text}</span>
                   </button>
                 </div>

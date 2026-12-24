@@ -12,12 +12,17 @@ export const KIND_WORD: Record<Kind, string> = { charging: 'Charging', draining:
 // A reading past this age is old. The Mac pushes its status every 30 s.
 export const OLD_AFTER_MS = 5 * 60e3;
 
+// The engine writes each row as the Mac's wall-clock time with no zone. A database column with
+// a zone hands it back marked "+00:00", which is not true, so the mark is taken off and the time
+// read as the Mac wrote it (the viewer is taken to be in the Mac's time zone).
+export const wallTime = (ts: string): number => new Date(ts.replace(' ', 'T').replace(/(Z|[+-]\d\d(:?\d\d)?)$/, '')).getTime();
+
 // Telemetry rows to points. A charge of 0 or less is a failed read (the cloud route turns
 // an empty column into 0), so it is dropped rather than drawn as a flat battery.
 export function toPoints(rows: TelemetryRow[]): Pt[] {
   const out: Pt[] = [];
   for (const r of rows) {
-    const t = new Date(r.ts).getTime();
+    const t = wallTime(r.ts);
     if (!Number.isFinite(t) || !(r.pct > 0)) continue;
     out.push({ t, pct: r.pct, w: Number.isFinite(r.battery_W) ? r.battery_W : 0, temp: r.temp_C > 0 ? r.temp_C : null, state: r.state });
   }

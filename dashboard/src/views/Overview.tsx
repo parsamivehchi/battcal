@@ -161,8 +161,8 @@ export function Overview() {
                   {status?.rawHealthPct != null ? `Health now ${status.rawHealthPct}%` : 'Health'}
                 </h2>
                 <span className="flex flex-wrap items-center gap-x-4">
-                  <Key color="var(--chart-1)">True (gauge)</Key>
-                  <Key color="var(--chart-3)">Apple{newestHealth.apple != null ? ` ${newestHealth.apple}%` : ''}</Key>
+                  <Key color="var(--chart-4)">True (gauge)</Key>
+                  <Key color="var(--chart-5)">Apple{newestHealth.apple != null ? ` ${newestHealth.apple}%` : ''}</Key>
                 </span>
                 <span style={{ color: 'var(--tx-3)' }}>
                   {status?.cycles != null ? `${status.cycles} cycles · ` : ''}last snapshot {day(newestHealth.t)} ·{' '}

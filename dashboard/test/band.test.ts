@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agoText, durText, gapsIn, kindOf, mergeSeries, nearest, runsOf, spanStats, thin, toPoints } from '../src/lib/band.ts';
+import { agoText, durText, gapsIn, kindOf, mergeSeries, nearest, runsOf, spanStats, thin, toPoints, wallTime } from '../src/lib/band.ts';
 import { eventKind, parseLog } from '../src/lib/log.ts';
 import { createTelemetryPager } from '../src/data/pager.ts';
 import { countStep, lineFinding, percentOf, perCycleText, scaleFloor } from '../src/lib/capacity.ts';
@@ -8,9 +8,11 @@ import { weekOf } from '../src/lib/week.ts';
 import { readFileSync } from 'node:fs';
 
 const MIN = 60e3;
+// The engine's own stamp: local wall-clock time, no zone.
+const wall = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * MIN).toISOString().slice(0, 19);
 const pt = (m: number, pct: number, w = 0, temp: number | null = 30) => ({ t: m * MIN, pct, w, temp, state: '' });
 const row = (ts: number, pct: number) => ({
-  ts: new Date(ts).toISOString(), state: 'drain', pct, charging: 'no', raw_current_mAh: 0, raw_max_mAh: 0,
+  ts: wall(ts), state: 'drain', pct, charging: 'no', raw_current_mAh: 0, raw_max_mAh: 0,
   voltage_mV: 0, amperage_mA: 0, battery_W: -8, adapter_W: 0, temp_C: 0,
 });
 
@@ -84,40 +86,54 @@ test('ages and durations in words', () => {
 test('engine log lines', () => {
   assert.equal(eventKind('DRAIN started at 90%'), 'drain');
   assert.equal(eventKind('CHARGE started'), 'charge');
-  assert.equal(eventKind('PAUSED by user'), 'control');
+  // Lines as bin/battcal-engine.sh writes them.
+  assert.equal(eventKind('PAUSED by user - adapter re-enabled, normal charging'), 'control');
+  assert.equal(eventKind('RESUMED - entering drain'), 'control');
+  assert.equal(eventKind('schedule: off hours - normal charging until Mon 08:00'), 'control');
+  assert.equal(eventKind('=== battcal engine started (state=drain, mode=longevity, battery 40%) ==='), 'control');
+  assert.equal(eventKind('reached 90% - longevity turnaround (never charging to 100%), switching to DRAIN'), 'drain');
+  assert.equal(eventKind('reached 10% - switching to CHARGE (mode=longevity, target 90%)'), 'charge');
+  assert.equal(eventKind('fully charged at 100% - holding 60 min (calibration)'), 'charge');
   const ev = parseLog(['2026-01-02 03:04:05 CHARGE to 90%', 'noise', '2026-01-02 09:00 hello']);
   assert.deepEqual(ev.map((e) => [e.kind, e.time]), [['charge', '03:04'], ['other', '09:00']]);
 });
 
-// A stand-in for the route: oldest first, never more than 1000 rows.
-function fakeRoute(nowRef: { t: number }, asked: number[]) {
+// A stand-in for the real pipeline: wall-clock stamps compared with a UTC cutoff (what a column
+// without a zone does), oldest first, never more than 1000 rows. `mark` is a column with one.
+function fakeRoute(nowRef: { t: number }, asked: number[], mark = '') {
   return async (hours: number) => {
     asked.push(hours);
+    const cutoff = new Date(nowRef.t - hours * 3600e3).toISOString().slice(0, 19);
     const out = [];
-    for (let t = nowRef.t - hours * 3600e3; t <= nowRef.t && out.length < 1000; t += 15e3) out.push(row(t, 50));
+    for (let t = nowRef.t - 120 * 3600e3; t <= nowRef.t && out.length < 1000; t += 15e3) {
+      if (wall(t) >= cutoff) out.push({ ...row(t, 50), ts: wall(t) + mark });
+    }
     return out;
   };
 }
 
-test('the pager reaches the newest reading although the route stops at a row limit', async () => {
-  const clock = { t: Date.UTC(2026, 0, 2, 12) };
-  const asked: number[] = [];
-  const get = createTelemetryPager(fakeRoute(clock, asked), () => clock.t);
-  const all = await get(24);
-  assert.deepEqual(asked, [24, 20, 16, 12, 8, 4]);
-  assert.equal(new Date(all[all.length - 1].ts).getTime(), clock.t);
-  for (let i = 1; i < all.length; i++) {
-    assert.ok(new Date(all[i].ts).getTime() - new Date(all[i - 1].ts).getTime() <= 15e3, 'no hole');
-  }
-  asked.length = 0;
-  clock.t += 60e3;
-  await get(12);
-  assert.deepEqual(asked, [4], 'later reads only ask for the newest stretch');
-});
+for (const [name, mark] of [['without a zone', ''], ['with a zone', '+00:00']]) {
+  test(`the pager reaches the newest reading through the row limit, column ${name}`, async () => {
+    const clock = { t: Date.UTC(2026, 0, 2, 12) };
+    const asked: number[] = [];
+    const get = createTelemetryPager(fakeRoute(clock, asked, mark), wallTime, () => clock.t);
+    const all = await get(24);
+    assert.equal(wallTime(all[all.length - 1].ts), clock.t);
+    assert.ok(clock.t - wallTime(all[0].ts) > 23.9 * 3600e3, 'the whole window');
+    for (let i = 1; i < all.length; i++) {
+      assert.ok(wallTime(all[i].ts) - wallTime(all[i - 1].ts) <= 15e3, 'no hole');
+    }
+    asked.length = 0;
+    clock.t += 60e3;
+    const later = await get(3);
+    assert.ok(asked.length <= 2, 'later reads only ask for the newest stretch');
+    assert.equal(wallTime(later[later.length - 1].ts), clock.t);
+  });
+}
 
 test('a failed read is not remembered as loaded', async () => {
   let fail = true;
-  const get = createTelemetryPager(async () => { if (fail) throw new Error('down'); return [row(Date.now(), 40)]; });
+  const get = createTelemetryPager(async () => { if (fail) throw new Error('down'); return [row(Date.now(), 40)]; }, wallTime);
   await assert.rejects(get(3));
   fail = false;
   assert.equal((await get(3)).length, 1);

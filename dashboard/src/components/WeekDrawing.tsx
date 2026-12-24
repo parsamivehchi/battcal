@@ -24,7 +24,7 @@ export function WeekDrawing({ schedule }: { schedule?: Schedule }) {
           onPointerEnter={() => setOn(i)}
           onFocus={() => setOn(i)}
           aria-label={say(d)}
-          className="flex min-h-7 w-full items-center gap-3 rounded-md px-1 text-[12.5px] hover:bg-card-hover"
+          className="touch-tall flex min-h-7 w-full items-center gap-3 rounded-md px-1 text-[12.5px] hover:bg-card-hover"
           style={{ color: on === i ? 'var(--tx)' : 'var(--tx-3)' }}
         >
           <span className="w-8 text-left">{d.name}</span>

@@ -6,9 +6,9 @@ import { TimeChart, type Line, type Ref } from './draw/TimeChart';
 import { day } from './draw/bits';
 
 export const HEALTH_SERIES = [
-  { id: 'raw', name: 'True (gauge)', color: 'var(--chart-1)' },
-  { id: 'nominal', name: 'Nominal (gauge)', color: 'var(--chart-2)' },
-  { id: 'apple', name: 'Apple', color: 'var(--chart-3)' },
+  { id: 'raw', name: 'True (gauge)', color: 'var(--chart-4)' },
+  { id: 'nominal', name: 'Nominal (gauge)', color: 'var(--chart-6)' },
+  { id: 'apple', name: 'Apple', color: 'var(--chart-5)' },
 ] as const;
 
 export type HealthKey = (typeof HEALTH_SERIES)[number]['id'];

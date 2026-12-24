@@ -6,9 +6,10 @@ export interface LogEvent { id: number; t: number; time: string; day: string; te
 export const EVENT_WORD: Record<EventKind, string> = { drain: 'Drain', charge: 'Charge', control: 'Controls', other: 'Other' };
 
 export function eventKind(text: string): EventKind {
+  // Pauses, schedule and start-up lines also say "charging" or "drain", so they are read first.
+  if (/PAUSED|RESUMED|^schedule|^mode switched|engine started|^benchmark break/.test(text)) return 'control';
   if (/drain/i.test(text)) return 'drain';
-  if (/charge/i.test(text)) return 'charge';
-  if (/PAUSED|RESUMED|mode|started/.test(text)) return 'control';
+  if (/charg|hold/i.test(text)) return 'charge';
   return 'other';
 }
 

@@ -89,11 +89,3 @@ export function csvDateMs(d: unknown): number {
   const iso = String(d).replace(' ', 'T');
   return new Date(/T\d{2}:\d{2}$/.test(iso) ? iso + ':00' : iso).getTime();
 }
-
-// Color class for an engine log line.
-export function eventTone(line: string): string {
-  if (/DRAIN|drain/.test(line)) return 'var(--st-warning)';
-  if (/CHARGE|charged|charge/.test(line)) return 'var(--st-success)';
-  if (/PAUSED|RESUMED|mode|started/.test(line)) return 'var(--st-info)';
-  return 'var(--tx-2)';
-}
