@@ -10,7 +10,7 @@
   background: var(--card); color: var(--tx); border: 1px solid var(--card-border);
   box-shadow: 0 12px 32px -8px rgb(0 0 0 / .18); animation: draw-pop 140ms cubic-bezier(.22, 1, .36, 1);
 }
-.draw-card-above { top: auto; bottom: 100%; left: 0; right: 0; max-width: none; }
+.draw-card-below { top: calc(100% + 4px); left: 0; right: 0; max-width: none; }
 .draw-first { animation: draw-first 700ms cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes draw-pop { from { opacity: 0; transform: translateY(2px); } }
 @keyframes draw-first { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }

@@ -104,7 +104,9 @@ export function GeniusBar() {
           <div className="rounded-lg border p-3" style={cellBorder}>
             <div className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>Cycle count</div>
             <div className="draw-figures mt-1 text-2xl font-bold" style={{ color: 'var(--tx)' }}>{ev?.cycles ?? status?.cycles ?? 'not read'}</div>
-            <div className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>of {ev?.projection?.designCycles ?? status?.designCycles ?? 'an unread number'} rated</div>
+            <div className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>
+              {ev?.projection?.designCycles ?? status?.designCycles ? `of ${ev?.projection?.designCycles ?? status?.designCycles} rated` : 'rated count not read'}
+            </div>
           </div>
         </div>
 
@@ -210,7 +212,7 @@ function CapacityScale({ apple, gauge }: { apple: number | null; gauge: number |
       </div>
       {/* Paper has no buttons, so the marks are named in a line. */}
       <p className="mt-1 hidden text-[13.5px] print:block" style={{ color: 'var(--tx)' }}>
-        Marks: {marks.map((m) => m.name).join(', ')}.
+        Marks, left to right: {[...marks].sort((a, b) => a.v - b.v).map((m) => m.name).join(', ')}.
       </p>
       <div className="no-print mt-1 flex flex-wrap gap-2">
         {marks.map((m) => (

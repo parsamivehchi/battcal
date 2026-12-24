@@ -135,8 +135,9 @@ export function TimeChart({
   const labelled = ticks.filter((_, i) => i % every === 0);
   const tickText = tickLabels(labelled, span);
   const cardX = shown >= 0 ? x(samples[shown]) : 0;
-  // On a narrow drawing the span card would cover what was picked, so it sits above it.
-  const above = spanning && w < 420;
+  // On a narrow drawing the span card would cover what was picked, so it sits under it.
+  // Never above: that is where the reading's age is.
+  const below = spanning && w < 420;
 
   return (
     <div
@@ -253,8 +254,8 @@ export function TimeChart({
       <div aria-live="polite">
         {shown >= 0 && (
           <div
-            className={above ? 'draw-card draw-card-above' : 'draw-card'}
-            style={above ? undefined : cardX > w / 2 ? { right: Math.max(0, w - cardX + 10) } : { left: cardX + 10 }}
+            className={below ? 'draw-card draw-card-below' : 'draw-card'}
+            style={below ? undefined : cardX > w / 2 ? { right: Math.max(0, w - cardX + 10) } : { left: cardX + 10 }}
           >
             {spanning ? spanCard!(Math.min(samples[anchor], samples[shown]), Math.max(samples[anchor], samples[shown])) : card(shown)}
           </div>

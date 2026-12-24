@@ -105,7 +105,7 @@ export function RemoteCommands() {
                 </span>
                 <span style={{ color: 'var(--tx)' }}>{label(r)}</span>
                 <span style={{ color: 'var(--tx-3)' }}>
-                  {new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}
                   {r.result && r.status !== 'pending' ? ` · ${r.result}` : ''}
                 </span>
               </li>

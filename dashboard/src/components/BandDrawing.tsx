@@ -58,7 +58,8 @@ export function BandDrawing({ pts, from, to, band, measure, old, className, gapL
       runs: model.runs.filter((r) => r.kind === kind).map((r) => r.pts.map((p) => ({ t: p.t, v: value(p) as number }))),
     }));
 
-  const hatched = [...new Set(model.gaps.map(gapLabel))];
+  // The legend says each word once; the time it has been empty is said on the hatch.
+  const hatched = [...new Set(model.gaps.map((g) => gapLabel(g).replace(/ since .*/, '')))];
   const lastPt = model.inside[model.inside.length - 1];
   const lastV = lastPt ? value(lastPt) : null;
   const totals = !partial && model.inside.length > 1 ? spanStats(model.inside, from, to, model.limit) : null;
