@@ -2,7 +2,7 @@
 // a span, arrow keys do both (Shift extends), Escape lets go. No chart library.
 import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { nearest, type Kind, type Span } from '../../lib/band';
-import { fmtTimeTick, niceTimeTicks, type Scale } from '../../chartUtils';
+import { niceTimeTicks, tickLabels, type Scale } from '../../chartUtils';
 import './draw.css';
 
 export const KIND_COLOR: Record<Kind, string> = {
@@ -132,7 +132,11 @@ export function TimeChart({
 
   const ticks = niceTimeTicks(from, to);
   const every = Math.max(1, Math.ceil(ticks.length / Math.max(2, Math.floor(pw / 64))));
+  const labelled = ticks.filter((_, i) => i % every === 0);
+  const tickText = tickLabels(labelled, span);
   const cardX = shown >= 0 ? x(samples[shown]) : 0;
+  // On a narrow drawing the span card would cover what was picked, so it sits above it.
+  const above = spanning && w < 420;
 
   return (
     <div
@@ -219,11 +223,11 @@ export function TimeChart({
             if (r.kind === 'draining') return <rect key={r.from} x={rx} y={base + 0.75} width={rw} height={6.5} fill="none" stroke={KIND_COLOR.draining} strokeWidth={1.5} />;
             return <rect key={r.from} x={rx} y={base + 3} width={rw} height={2} fill={KIND_COLOR.resting} />;
           })}
-          {axis && ticks.map((t, i) => (i % every ? null : (
+          {axis && labelled.map((t, i) => (
             <text key={t} x={Math.min(Math.max(x(t), left + 16), left + pw - 16)} y={h - 5} textAnchor="middle">
-              {fmtTimeTick(t, span)}
+              {tickText[i]}
             </text>
-          )))}
+          ))}
           {end && end.t >= from && (
             <g>
               <circle cx={x(end.t)} cy={yy(end.v)} r={5} fill={end.color} stroke="var(--card)" strokeWidth={2} />
@@ -249,8 +253,8 @@ export function TimeChart({
       <div aria-live="polite">
         {shown >= 0 && (
           <div
-            className="draw-card"
-            style={cardX > w / 2 ? { right: Math.max(0, w - cardX + 10) } : { left: cardX + 10 }}
+            className={above ? 'draw-card draw-card-above' : 'draw-card'}
+            style={above ? undefined : cardX > w / 2 ? { right: Math.max(0, w - cardX + 10) } : { left: cardX + 10 }}
           >
             {spanning ? spanCard!(Math.min(samples[anchor], samples[shown]), Math.max(samples[anchor], samples[shown])) : card(shown)}
           </div>

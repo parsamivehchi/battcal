@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agoText, durText, gapsIn, kindOf, mergeSeries, nearest, runsOf, spanStats, thin, toPoints, wallTime } from '../src/lib/band.ts';
+import { agoText, durText, gapsIn, kindOf, mergeSeries, gapWord, nearest, runsOf, shortOf, spanStats, thin, toPoints, wallTime } from '../src/lib/band.ts';
 import { eventKind, parseLog } from '../src/lib/log.ts';
 import { createTelemetryPager } from '../src/data/pager.ts';
 import { countStep, lineFinding, percentOf, perCycleText, scaleFloor } from '../src/lib/capacity.ts';
 import { weekOf } from '../src/lib/week.ts';
+import { tickLabels } from '../src/chartUtils.ts';
 import { readFileSync } from 'node:fs';
 
 const MIN = 60e3;
@@ -173,4 +174,28 @@ test('percent per cycle is not multiplied twice, and count axes are round', () =
   assert.equal(perCycleText(8.3 / 207), '0.040%');
   assert.equal(countStep(27), 10);
   assert.equal(countStep(3), 1);
+});
+
+test('a failed read is called not read on the drawing, never loading', () => {
+  const c = { from: 0, to: 100 * MIN, short: true, failed: true };
+  assert.equal(gapWord({ from: 0, to: 40 * MIN }, c), 'not read');
+  assert.equal(gapWord({ from: 90 * MIN, to: 100 * MIN }, { ...c, short: false }), 'not read');
+  assert.equal(gapWord({ from: 50 * MIN, to: 60 * MIN }, c), 'no readings');
+  assert.equal(gapWord({ from: 0, to: 40 * MIN }, { ...c, short: false }), 'no readings');
+  assert.equal(gapWord({ from: 0, to: 40 * MIN }, { ...c, failed: false }), 'loading');
+});
+
+test('a range is short only when the loaded one does not reach over it', () => {
+  assert.equal(shortOf(null, 12), true);
+  assert.equal(shortOf(3, 12), true);
+  assert.equal(shortOf(12, 3), false);
+  assert.equal(shortOf(12, 0), true);
+  assert.equal(shortOf(0, 72), false);
+});
+
+test('two ticks never read the same', () => {
+  const noon = new Date(2026, 0, 6, 12).getTime();
+  const two = tickLabels([noon, new Date(2026, 0, 7, 12).getTime()], 36 * 3600e3);
+  assert.equal(new Set(two).size, 2);
+  assert.equal(tickLabels([noon], 36 * 3600e3)[0].length, 5);
 });

@@ -31,7 +31,7 @@ export function Health() {
   const newest = pts[pts.length - 1];
   const change = first?.raw != null && newest?.raw != null ? +(newest.raw - first.raw).toFixed(1) : null;
   const finding = newest?.raw == null
-    ? null
+    ? (status ? 'Gauge health not read.' : errs.status ? 'Gauge health not read: the Mac’s status could not be read.' : 'Reading the Mac’s status…')
     : change == null || pts.length < 2
       ? `The gauge reads ${newest.raw}% of design capacity.`
       : `The gauge reads ${newest.raw}% of design capacity, ${change === 0 ? 'the same as' : `${Math.abs(change)} points ${change > 0 ? 'higher' : 'lower'} than`} on ${day(first.t)}.`;
@@ -66,7 +66,7 @@ export function Health() {
                   className="touch-tall min-h-8 rounded-lg px-2 hover:bg-card-hover"
                   style={{ color: 'var(--tx-2)', opacity: show.includes(s.id) ? 1 : 0.45 }}
                 >
-                  <Key color={s.color}>{s.name}{newest[s.id] != null ? ` ${newest[s.id]}%` : ''}</Key>
+                  <Key color={s.color}>{s.name}{newest[s.id] != null ? ` ${newest[s.id]}%` : ' not read'}</Key>
                 </button>
               ))}
             </div>

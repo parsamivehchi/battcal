@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { useData } from '../data/data-context';
 import { Card, Skeleton } from '../kit/ui';
 import { EVENT_WORD, parseLog, type EventKind } from '../lib/log';
-import { agoText, nearest } from '../lib/band';
+import { nearest } from '../lib/band';
 import { useWidth } from '../components/draw/TimeChart';
-import { day, stamp, useNow } from '../components/draw/bits';
-import { fmtTimeTick, niceTimeTicks } from '../chartUtils';
+import { day, stamp } from '../components/draw/bits';
+import { niceTimeTicks, tickLabels } from '../chartUtils';
 
 const LANES: EventKind[] = ['drain', 'charge', 'control', 'other'];
 const COLOR: Record<EventKind, string> = {
@@ -16,7 +16,6 @@ export function Activity() {
   const { log, errs, rowsHours } = useData();
   const events = useMemo(() => parseLog(log), [log]);
   const [picked, setPicked] = useState<number | null>(null); // event id
-  const now = useNow();
   const [setRef, { w }, ref] = useWidth<HTMLDivElement>();
 
   const lanes = LANES.filter((k) => events.some((e) => e.kind === k));
@@ -31,6 +30,8 @@ export function Activity() {
   const h = lanes.length * 28 + 24;
   const ticks = niceTimeTicks(from, to);
   const every = Math.max(1, Math.ceil(ticks.length / Math.max(2, Math.floor(pw / 70))));
+  const labelled = ticks.filter((_, i) => i % every === 0);
+  const tickText = tickLabels(labelled, span);
 
   const pick = (id: number, reveal: boolean) => {
     setPicked(id);
@@ -64,7 +65,8 @@ export function Activity() {
               <span style={{ color: COLOR[current.kind] }} aria-hidden>● </span>{current.text}
             </p>
             <p className="mb-3 text-[12.5px]" style={{ color: errs.data ? 'var(--st-error)' : 'var(--tx-3)' }}>
-              {stamp(current.t)}, {agoText(now - current.t)}
+              {/* The log has no time zone, so no age is worked out from it. */}
+              {day(current.t)}, {current.time} on the Mac's clock
               {errs.data ? '. Could not refresh the log.' : picked == null ? '. The newest event.' : ''}
             </p>
             <div
@@ -100,9 +102,9 @@ export function Activity() {
                   </g>
                   <line x1={x(current.t)} x2={x(current.t)} y1={0} y2={h - 22} stroke="var(--tx-2)" />
                   <rect x={x(current.t) - 3.5} y={lanes.indexOf(current.kind) * 28 + 3} width={7} height={22} rx={3.5} fill={COLOR[current.kind]} stroke="var(--card)" strokeWidth={2} />
-                  {ticks.map((t, i) => (i % every ? null : (
-                    <text key={t} x={Math.min(Math.max(x(t), left + 16), left + pw - 16)} y={h - 5} textAnchor="middle">{fmtTimeTick(t, span)}</text>
-                  )))}
+                  {labelled.map((t, i) => (
+                    <text key={t} x={Math.min(Math.max(x(t), left + 16), left + pw - 16)} y={h - 5} textAnchor="middle">{tickText[i]}</text>
+                  ))}
                 </svg>
               )}
             </div>

@@ -63,6 +63,19 @@ export function gapsIn(pts: Pt[], from: number, to: number, limit = gapLimit(pts
   return out;
 }
 
+// The loaded history does not reach back over the whole range asked for (0 means all of it).
+export const shortOf = (loaded: number | null, asked: number): boolean =>
+  loaded == null || (loaded !== 0 && (asked === 0 || loaded < asked));
+
+// What a hatched stretch says. A read that failed is never called a wait or an empty stretch.
+export function gapWord(g: Span, c: { from: number; to: number; short: boolean; failed: boolean }): 'loading' | 'not read' | 'no readings' {
+  if (c.failed) return g.to >= c.to - 1000 || (c.short && g.from <= c.from + 1000) ? 'not read' : 'no readings';
+  return c.short ? 'loading' : 'no readings';
+}
+
+// The Mac sends the Genius Bar report every 5 minutes, so two missed sends make it old.
+export const REPORT_OLD_AFTER_MS = 12 * 60e3;
+
 export interface Run { kind: Kind; pts: Pt[] }
 
 // Unbroken stretches of one kind. Neighbouring runs share their boundary point, so the line

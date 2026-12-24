@@ -12,7 +12,7 @@ const KINDS: Kind[] = ['charging', 'draining', 'resting'];
 const SHAPE = { charging: 'solid', draining: 'hollow', resting: 'hair' } as const;
 const signed = (w: number) => `${w > 0 ? '+' : ''}${w.toFixed(1)} W`;
 
-export function BandDrawing({ pts, from, to, band, measure, old, className, gapLabel }: {
+export function BandDrawing({ pts, from, to, band, measure, old, className, gapLabel, partial = false }: {
   pts: Pt[];
   from: number;
   to: number;
@@ -21,6 +21,7 @@ export function BandDrawing({ pts, from, to, band, measure, old, className, gapL
   measure: Measure;
   old: boolean;
   className: string;
+  partial?: boolean;  // the range is not all read, so no durations are added up
 }) {
   const model = useMemo(() => {
     const limit = gapLimit(pts);
@@ -57,9 +58,10 @@ export function BandDrawing({ pts, from, to, band, measure, old, className, gapL
       runs: model.runs.filter((r) => r.kind === kind).map((r) => r.pts.map((p) => ({ t: p.t, v: value(p) as number }))),
     }));
 
+  const hatched = [...new Set(model.gaps.map(gapLabel))];
   const lastPt = model.inside[model.inside.length - 1];
   const lastV = lastPt ? value(lastPt) : null;
-  const totals = model.inside.length > 1 ? spanStats(model.inside, from, to, model.limit) : null;
+  const totals = !partial && model.inside.length > 1 ? spanStats(model.inside, from, to, model.limit) : null;
   const what = measure === 'pct' ? 'Charge in percent' : measure === 'w' ? 'Battery power in watts' : 'Battery temperature';
 
   return (
@@ -118,6 +120,7 @@ export function BandDrawing({ pts, from, to, band, measure, old, className, gapL
               {KIND_WORD[k]}{totals ? ` ${durText(totals.ms[k])}` : ''}
             </Key>
           ))}
+        {hatched.length > 0 && <Key color="var(--tx-3)" shape="hatch">Hatched: {hatched.join(', ')}</Key>}
       </div>
     </div>
   );

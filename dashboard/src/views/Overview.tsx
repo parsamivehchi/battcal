@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
 import { useData } from '../data/data-context';
 import { fmtDur, stateMeta, toneColor } from '../lib/derive';
-import { agoText, durText, OLD_AFTER_MS } from '../lib/band';
+import { agoText, durText, gapWord, OLD_AFTER_MS, shortOf } from '../lib/band';
 import { Card, Segmented, Skeleton } from '../kit/ui';
 import { BandDrawing, type Measure } from '../components/BandDrawing';
 import { HealthCurve } from '../components/HealthCurve';
@@ -22,6 +22,7 @@ const MEASURES: { value: Measure; label: string }[] = [
   { value: 'temp', label: 'Heat' },
 ];
 const SMALL_HEALTH = ['raw', 'apple'] as const;
+const rangeName = (h: number) => [...RANGES, ALL].find((r) => r.value === String(h))?.label ?? `${h}h`;
 
 export function Overview() {
   const { status, errs, chartPts, rowsHours, healthPts, dayStats, dayTurns, eta, hours, setHours, readOnly, doControl } = useData();
@@ -67,8 +68,17 @@ export function Overview() {
   ].filter(Boolean);
 
   // Said on the hatched stretch: why there is no line there.
-  const gapLabel = (g: { from: number; to: number }) =>
-    loading ? 'loading' : errs.data ? 'not read' : old && g.to >= to - 1000 && last ? `no readings since ${stamp(last)}` : 'no readings';
+  const short = shortOf(rowsHours, hours);
+  const gapLabel = (g: { from: number; to: number }) => {
+    const word = gapWord(g, { from, to, short, failed: !!errs.data });
+    return word === 'no readings' && old && g.to >= to - 1000 && last ? `no readings since ${stamp(last)}` : word;
+  };
+  const limits = band && status?.mode ? `Limits are today's, ${status.mode} mode.` : 'Limits not read.';
+  const readFailed = !errs.data ? null
+    : nothing ? ''
+      : !loading ? 'Could not read the history; the line may be missing readings.'
+        : rowsHours == null ? 'Could not read the history. Only readings since this page opened are drawn.'
+          : `Could not read ${rangeName(hours)}. The line shows what was read for ${rangeName(rowsHours)}.`;
 
   return (
     <div className="animate-page-enter space-y-3">
@@ -138,6 +148,7 @@ export function Overview() {
               band={band}
               measure={measure}
               old={old}
+              partial={short}
               gapLabel={gapLabel}
               className="h-[248px] sm:h-[320px] xl:h-[400px]"
             />
@@ -147,9 +158,7 @@ export function Overview() {
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <Segmented label="What the line shows" options={MEASURES} value={measure} onChange={setMeasure} />
           <p className="text-[12.5px]" style={{ color: errs.data ? 'var(--st-error)' : 'var(--tx-3)' }} aria-live="polite">
-            {errs.data ? (nothing ? '' : 'Could not read the history; the line may be missing readings.')
-              : loading ? 'Loading this range…'
-                : measure === 'pct' ? `Limits are today's, ${status?.mode ?? 'longevity'} mode. Drag to measure.` : 'Drag to measure a span.'}
+            {readFailed ?? (loading ? 'Loading this range…' : measure === 'pct' ? `${limits} Drag to measure.` : 'Drag to measure a span.')}
           </p>
         </div>
 
@@ -161,12 +170,12 @@ export function Overview() {
                   {status?.rawHealthPct != null ? `Health now ${status.rawHealthPct}%` : 'Health'}
                 </h2>
                 <span className="flex flex-wrap items-center gap-x-4">
-                  <Key color="var(--chart-4)">True (gauge)</Key>
-                  <Key color="var(--chart-5)">Apple{newestHealth.apple != null ? ` ${newestHealth.apple}%` : ''}</Key>
+                  <Key color="var(--chart-4)">{newestHealth.raw != null ? 'True (gauge)' : 'Gauge health not read'}</Key>
+                  <Key color="var(--chart-5)">Apple{newestHealth.apple != null ? ` ${newestHealth.apple}%` : ' not read'}</Key>
                 </span>
                 <span style={{ color: 'var(--tx-3)' }}>
                   {status?.cycles != null ? `${status.cycles} cycles · ` : ''}last snapshot {day(newestHealth.t)} ·{' '}
-                  <Link to="/health" className="underline" style={{ color: 'var(--accent-dark)' }}>all of it</Link>
+                  <Link to="/health" className="touch-link whitespace-nowrap underline" style={{ color: 'var(--accent-dark)' }}>all of it</Link>
                 </span>
               </div>
               <HealthCurve pts={healthPts} show={SMALL_HEALTH} className="h-[112px]" />
@@ -184,12 +193,13 @@ export function Overview() {
           <b style={{ color: 'var(--tx)' }}>Last 24 hours</b> ({durText(dayStats.coveredMs)} with readings): {dayTurns} band {dayTurns === 1 ? 'cycle' : 'cycles'},
           charge {dayStats.minPct} to {dayStats.maxPct}%, {dayStats.whOut.toFixed(0)} Wh out of the battery
           {dayStats.maxTemp != null ? `, ${dayStats.minTemp} to ${dayStats.maxTemp} °C` : ''}.
+          {errs.data ? ' As last read; the newest read failed.' : ''}
         </p>
       )}
 
       {readOnly && (
         <p className="px-1 text-[12.5px]" style={{ color: 'var(--tx-3)' }}>
-          No direct control here, on purpose: <Link to="/settings" className="underline" style={{ color: 'var(--accent-dark)' }}>Settings</Link> can only queue a request, and the Mac decides.
+          No direct control here, on purpose: <Link to="/settings" className="touch-link underline" style={{ color: 'var(--accent-dark)' }}>Settings</Link> can only queue a request, and the Mac decides.
         </p>
       )}
     </div>

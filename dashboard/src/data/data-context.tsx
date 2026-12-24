@@ -79,6 +79,7 @@ export function DataProvider({ source, children }: { source: BattcalDataSource; 
     return () => clearInterval(id);
   }, [refreshStatus]);
   useEffect(() => {
+    setErrs((p) => ({ ...p, data: undefined })); // a new range has not failed yet
     refreshData(hours);
     const id = setInterval(() => refreshData(hours), 60000);
     return () => clearInterval(id);

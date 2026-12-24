@@ -169,6 +169,7 @@ export function Settings() {
   const now = useNow();
   const readAt = status?.updatedAt ? new Date(status.updatedAt).getTime() : NaN;
   const age = Number.isFinite(readAt) ? Math.max(0, now - readAt) : null;
+  const old = age != null && age > OLD_AFTER_MS;
   const mode = status?.mode; // unknown until read: nothing is marked as current
   const activeHowKey = status?.paused || status?.state === 'stopped' ? 'off' : mode;
 
@@ -203,12 +204,20 @@ export function Settings() {
   return (
     <div className="animate-page-enter space-y-4">
       <h1 className="text-[22px] font-semibold tracking-tight sm:text-[28px]" style={{ color: 'var(--tx)' }}>Settings</h1>
-      <p className="text-[12.5px]" style={{ color: errs.status || (age != null && age > OLD_AFTER_MS) ? 'var(--st-warning)' : 'var(--tx-3)' }}>
-        {readOnly ? 'Read only: direct control stays on the Mac, on purpose. ' : ''}
-        {!status ? (errs.status ? 'Could not read the Mac’s settings.' : 'Reading the Mac’s settings…')
-          : age == null ? 'Time of reading unknown.'
-            : `${age > OLD_AFTER_MS ? 'Old settings, read' : 'Read'} ${agoText(age)}.`}
-      </p>
+      <div className="space-y-1">
+        {readOnly && (
+          <p className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>
+            No direct control here, on purpose: the buttons under Ask the Mac only queue a request, and the Mac decides.
+          </p>
+        )}
+        <p className={errs.status || old ? 'text-base font-medium' : 'text-[12.5px]'}
+          style={{ color: errs.status || old ? 'var(--st-warning)' : 'var(--tx-3)' }}>
+          {!status ? (errs.status ? 'Could not read the Mac’s settings.' : 'Reading the Mac’s settings…')
+            : age == null ? 'Time of reading unknown.'
+              : old ? `Old: settings read ${agoText(age)}.` : `Read ${agoText(age)}.`}
+          {status && errs.status ? ' Could not refresh them.' : ''}
+        </p>
+      </div>
 
       <ChartCard title="Work schedule" subtitle="Outside these hours the battery charges to 100% like a stock Mac.">
         {status?.schedule ? <WeekDrawing schedule={status.schedule} />
@@ -258,7 +267,7 @@ export function Settings() {
       </ChartCard>
 
       <p className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>
-        BattCal · <a href="https://github.com/parsamivehchi/battcal" className="underline" style={{ color: 'var(--accent-dark)' }}>github.com/parsamivehchi/battcal</a>
+        BattCal · <a href="https://github.com/parsamivehchi/battcal" className="touch-link underline" style={{ color: 'var(--accent-dark)' }}>github.com/parsamivehchi/battcal</a>
         {' '}· the engine reads the battery every 15 s
       </p>
     </div>

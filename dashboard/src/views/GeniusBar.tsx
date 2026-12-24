@@ -3,9 +3,9 @@ import { Printer } from 'lucide-react';
 import { useData } from '../data/data-context';
 import type { Evidence } from '../data/types';
 import { Card } from '../kit/ui';
-import { agoText } from '../lib/band';
+import { agoText, REPORT_OLD_AFTER_MS } from '../lib/band';
 import { APPLE_LINE, lineFinding, percentOf, perCycleText, scaleFloor } from '../lib/capacity';
-import { stamp, useNow } from '../components/draw/bits';
+import { fullStamp, useNow } from '../components/draw/bits';
 
 // Honest AppleCare evidence + pre-appointment prep. Leads with the macOS number
 // (what Apple actually decides on); raw gauge is secondary and labeled. Reports
@@ -25,6 +25,10 @@ export function GeniusBar() {
 
   const prepActive = status?.prep?.active === true;
   const made = ev ? new Date(ev.generatedAt).getTime() : NaN;
+  const age = Number.isFinite(made) ? Math.max(0, now - made) : null;
+  const old = age != null && age > REPORT_OLD_AFTER_MS;
+  const madeText = age == null ? 'at an unknown time' : `${agoText(age)}, ${fullStamp(made)}`;
+  const readAt = status?.updatedAt ? new Date(status.updatedAt).getTime() : NaN;
   const apple = percentOf(ev?.macos.capacity ?? status?.appleHealth);
   const gauge = percentOf(ev?.raw.pct ?? status?.rawHealthPct);
   const cellBorder = { borderColor: 'var(--card-border)' } as const;
@@ -57,10 +61,14 @@ export function GeniusBar() {
 
       <Card>
         <p className="draw-figures text-base font-semibold" style={{ color: 'var(--tx)' }}>{lineFinding(apple)}</p>
-        <p className="text-[12.5px]" style={{ color: failed ? 'var(--st-error)' : 'var(--tx-3)' }} aria-live="polite">
+        <p className={failed || old ? 'text-base font-medium' : 'text-[12.5px]'}
+          style={{ color: failed ? 'var(--st-error)' : old ? 'var(--st-warning)' : 'var(--tx-3)' }} aria-live="polite">
           {failed
-            ? (ev ? `Could not refresh the report; this one was made ${agoText(now - made)}.` : 'Could not read the report from the Mac.')
-            : ev ? `Report made on the Mac ${agoText(now - made)}, ${stamp(made)}. Condition: ${ev.macos.condition ?? status?.condition ?? 'not read'}.` : 'Reading the report…'}
+            ? (ev ? `Could not refresh the report. ${old ? 'Old: made' : 'This one was made'} ${madeText}.` : 'Could not read the report from the Mac.')
+            : !ev ? 'Reading the report…'
+              : old ? `Old: made ${madeText}.` : `Report made on the Mac ${madeText}.`}
+          {ev ? ` Condition: ${ev.macos.condition ?? status?.condition ?? 'not read'}.` : ''}
+          {!ev && Number.isFinite(readAt) && apple != null ? ` The figure above is from the Mac's status, read ${agoText(now - readAt)}.` : ''}
         </p>
         <CapacityScale apple={apple} gauge={gauge} />
       </Card>
@@ -76,7 +84,7 @@ export function GeniusBar() {
       <Card>
         <h3 className="text-base font-bold" style={{ color: 'var(--tx)' }}>BattCal battery evidence</h3>
         <p className="mt-0.5 text-[12.5px]" style={{ color: 'var(--tx-3)' }}>
-          {ev ? `Generated ${new Date(ev.generatedAt).toLocaleString()} · tracking since ${ev.startedTracking ?? 'not recorded'}` : failed ? 'The report could not be read.' : 'Reading the report…'}
+          {ev ? `Generated ${Number.isFinite(made) ? fullStamp(made) : 'at an unknown time'} · tracking since ${ev.startedTracking ?? 'not recorded'}` : failed ? 'The report could not be read.' : 'Reading the report…'}
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -96,7 +104,7 @@ export function GeniusBar() {
           <div className="rounded-lg border p-3" style={cellBorder}>
             <div className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>Cycle count</div>
             <div className="draw-figures mt-1 text-2xl font-bold" style={{ color: 'var(--tx)' }}>{ev?.cycles ?? status?.cycles ?? 'not read'}</div>
-            <div className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>of {ev?.projection?.designCycles ?? 1000} rated</div>
+            <div className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>of {ev?.projection?.designCycles ?? status?.designCycles ?? 'an unread number'} rated</div>
           </div>
         </div>
 
@@ -190,7 +198,7 @@ function CapacityScale({ apple, gauge }: { apple: number | null; gauge: number |
   const on = marks.find((m) => m.id === picked) ?? marks[0];
   return (
     <div className="draw-figures mt-4">
-      <div className="relative h-4 rounded-full" style={{ background: 'var(--card-hover)' }} aria-hidden>
+      <div className="relative h-4 rounded-full" style={{ background: 'var(--card-hover)', printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} aria-hidden>
         <div className="absolute inset-y-0 left-0 rounded-l-full" style={{ width: left(APPLE_LINE), background: 'color-mix(in srgb, var(--st-error) 14%, transparent)' }} />
         {apple != null && <div className="absolute inset-y-1 left-0 rounded-full" style={{ width: left(apple), background: 'var(--accent)' }} />}
         {marks.map((m) => (
@@ -200,6 +208,10 @@ function CapacityScale({ apple, gauge }: { apple: number | null; gauge: number |
       <div className="mt-2 flex justify-between text-[12.5px]" style={{ color: 'var(--tx-3)' }} aria-hidden>
         <span>{floor}%</span><span>{top}%</span>
       </div>
+      {/* Paper has no buttons, so the marks are named in a line. */}
+      <p className="mt-1 hidden text-[13.5px] print:block" style={{ color: 'var(--tx)' }}>
+        Marks: {marks.map((m) => m.name).join(', ')}.
+      </p>
       <div className="no-print mt-1 flex flex-wrap gap-2">
         {marks.map((m) => (
           <button key={m.id} type="button" aria-pressed={on.id === m.id}
