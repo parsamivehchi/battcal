@@ -1,4 +1,4 @@
-// Vendored from aecom.engineering/packages/theme/src/ThemeProvider.tsx (via the
+// Vendored from a shared theme package (ThemeProvider.tsx) (via the
 // netstats copy). Standalone SPA variant: no 'use client', no cross-subdomain
 // cookie. An absent stored preference resolves via prefers-color-scheme (SYSTEM
 // default); an explicit stored choice always wins, including an explicit 'system'

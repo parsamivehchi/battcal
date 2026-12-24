@@ -31,36 +31,6 @@ portless-run dev server):
 portless alias battcal 4437     # already done -> https://battcal.localhost
 ```
 
-## Portfolio configs (already written)
-
-Every actively-developed web app in `~/Desktop/DEV` has a `portless.json` naming
-it. Start any app through the proxy by replacing the dev command:
-
-| Project | URL after `portless` |
-|---|---|
-| aecom.engineering (monorepo, 12 apps) | `portal.aecom.localhost`, `finance.aecom.localhost`, `investments.aecom.localhost`, … |
-| squared.engineering/web | `squared.localhost` |
-| heatmapfinance.com (v1) | `hmf.localhost` |
-| heatmapfinance-next (v2) | `hmf-next.localhost` |
-| starlink-sky-web | `starlink.localhost` |
-| dev-workspace-dashboard | `devdash.localhost` |
-| + 10 more Vite/Next apps | see each project's `portless.json` |
-
-Usage per project:
-
-```sh
-cd ~/Desktop/DEV/squared.engineering/web
-portless            # runs the "dev" script through the proxy -> https://squared.localhost
-
-# aecom monorepo: from the repo root starts ALL apps, or cd into one:
-cd ~/Desktop/DEV/aecom.engineering && portless
-cd ~/Desktop/DEV/aecom.engineering/apps/finance && portless   # just finance
-```
-
-This eliminates the real port collisions in the tree: aecom portal, heatmapfinance,
-and heatmapfinance-landing all fought over port 3470; the three default-3000 Next
-apps (squared, hmf-next, wartime) collided too. Named URLs remove the conflict.
-
 ## Framework caveat (Next.js apps)
 
 Add the portless hostname to `allowedDevOrigins` in each Next app's config, e.g.:

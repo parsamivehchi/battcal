@@ -1,9 +1,9 @@
-/* @aecom/theme - shared runtime tokens + base styles for every platform app.
+/* Shared runtime tokens + base styles for every platform app.
    Plain CSS only (NO @theme; Tailwind v4 drops @theme from a plain @import, so the
    @theme alias block is inlined per app instead - see theme-block.css).
    Apps @import this file, then override --accent (+ --accent-dark) for their brand. */
 
-/* Light (default). --accent defaults to AECOM green; each app overrides it. */
+/* Light (default). --accent defaults to green; each app overrides it. */
 :root {
   --bg: #f8fafc; --card: #ffffff; --card-border: #e2e8f0; --card-hover: #f1f5f9;
   --tx: #0f172a; --tx-2: #334155; --tx-3: #64748b;
@@ -41,7 +41,7 @@
   --chart-1: #00AB61; --chart-2: #2563eb; --chart-3: #b45309; --chart-4: #7c3aed; --chart-5: #db2777; --chart-6: #0d9488;
 }
 
-/* shadcn primitive token VALUES, bridged to the AECOM design tokens so the shared @aecom/ui
+/* shadcn primitive token VALUES, bridged to the design tokens so the shared UI kit
    primitives render on the 5-theme system in EVERY app. These reference the auto-flipping vars
    above, so this single :root definition flips across all themes (the referenced --bg/--tx/--accent
    change per theme). The matching @theme aliases live in theme-block.css (inlined per app). */

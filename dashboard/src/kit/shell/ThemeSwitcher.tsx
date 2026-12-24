@@ -1,4 +1,4 @@
-// Vendored + adapted from aecom.engineering/packages/ui/src/ThemeSwitcher.tsx (via
+// Vendored + adapted from a shared UI kit (ThemeSwitcher.tsx) (via
 // netstats). SYSTEM is the default; the five concrete themes come from kit/theme.css.
 // Utility classes resolve from the @theme alias block in index.css.
 

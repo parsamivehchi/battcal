@@ -1,4 +1,4 @@
-// Adapted from the netstats sidebar (itself derived from @aecom/ui AppShell): pinned
+// Adapted from the netstats sidebar (itself derived from a shared AppShell): pinned
 // 240px sidebar, 64px collapsed, localStorage-persisted, accent rail on the active
 // route. Brand + nav are battcal's; `extras` renders a live status mini-block and
 // `signoutAction` (cloud mount only) shows the SSO sign-out button.
