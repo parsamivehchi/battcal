@@ -21,7 +21,6 @@ const MEASURES: { value: Measure; label: string }[] = [
   { value: 'w', label: 'Power' },
   { value: 'temp', label: 'Heat' },
 ];
-const DEFAULT_BAND = { low: 10, high: 90 };
 const SMALL_HEALTH = ['raw', 'apple'] as const;
 
 export function Overview() {
@@ -51,7 +50,8 @@ export function Overview() {
   const throttled = !old && discharging && (status?.adapterCut === true || status?.plugged === false);
 
   const meta = stateMeta(status);
-  const band = status?.band ?? DEFAULT_BAND;
+  const band = status?.band;
+  const nothing = !chartPts.length && !!errs.data;
 
   const last = chartPts.length ? chartPts[chartPts.length - 1].t : 0;
   const to = Math.max(now, last);
@@ -65,6 +65,10 @@ export function Overview() {
     status ? (status.plugged ? `${status.adapterW} W charger` : 'on battery') : null,
     eta && !old ? `about ${eta.text} to ${eta.targetPct}%` : null,
   ].filter(Boolean);
+
+  // Said on the hatched stretch: why there is no line there.
+  const gapLabel = (g: { from: number; to: number }) =>
+    loading ? 'loading' : errs.data ? 'not read' : old && g.to >= to - 1000 && last ? `no readings since ${stamp(last)}` : 'no readings';
 
   return (
     <div className="animate-page-enter space-y-3">
@@ -118,27 +122,32 @@ export function Overview() {
           ) : (
             <Skeleton height={44} className="w-56" />
           )}
-          <div className="draw-figures text-[12.5px]" style={{ color: 'var(--tx-2)' }}>{figures.join(' · ')}</div>
+          <div className="draw-figures text-[12.5px]" style={{ color: 'var(--tx-2)' }}>{old && figures.length ? 'Then: ' : ''}{figures.join(' · ')}</div>
         </div>
 
-        {rowsHours == null && !errs.data && !chartPts.length ? (
+        {nothing ? (
+          <p className="py-10 text-center text-base" style={{ color: 'var(--st-error)' }}>Could not read the history, so no line is drawn.</p>
+        ) : rowsHours == null && !chartPts.length ? (
           <Skeleton height={260} />
         ) : (
-          <BandDrawing
-            pts={chartPts}
-            from={from}
-            to={to}
-            band={band}
-            measure={measure}
-            old={old}
-            className="h-[248px] sm:h-[320px] xl:h-[400px]"
-          />
+          <div className="-mx-2 sm:mx-0">
+            <BandDrawing
+              pts={chartPts}
+              from={from}
+              to={to}
+              band={band}
+              measure={measure}
+              old={old}
+              gapLabel={gapLabel}
+              className="h-[248px] sm:h-[320px] xl:h-[400px]"
+            />
+          </div>
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <Segmented label="What the line shows" options={MEASURES} value={measure} onChange={setMeasure} />
           <p className="text-[12.5px]" style={{ color: errs.data ? 'var(--st-error)' : 'var(--tx-3)' }} aria-live="polite">
-            {errs.data ? 'Could not read the history; the line may be missing readings.'
+            {errs.data ? (nothing ? '' : 'Could not read the history; the line may be missing readings.')
               : loading ? 'Loading this range…'
                 : measure === 'pct' ? `Limits are today's, ${status?.mode ?? 'longevity'} mode. Drag to measure.` : 'Drag to measure a span.'}
           </p>
@@ -149,10 +158,10 @@ export function Overview() {
             <>
               <div className="draw-figures mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12.5px]" style={{ color: 'var(--tx-2)' }}>
                 <h2 className="text-base font-semibold" style={{ color: 'var(--tx)' }}>
-                  Health {status?.rawHealthPct != null ? `${status.rawHealthPct}%` : ''}
+                  {status?.rawHealthPct != null ? `Health now ${status.rawHealthPct}%` : 'Health'}
                 </h2>
                 <span className="flex flex-wrap items-center gap-x-4">
-                  <Key color="var(--chart-1)">True{newestHealth.raw != null ? ` ${newestHealth.raw}%` : ''}</Key>
+                  <Key color="var(--chart-1)">True (gauge)</Key>
                   <Key color="var(--chart-3)">Apple{newestHealth.apple != null ? ` ${newestHealth.apple}%` : ''}</Key>
                 </span>
                 <span style={{ color: 'var(--tx-3)' }}>

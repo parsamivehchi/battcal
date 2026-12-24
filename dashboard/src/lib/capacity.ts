@@ -18,3 +18,11 @@ export function lineFinding(apple: number | null): string {
     ? `macOS says ${apple}%, ${d} points above the ${APPLE_LINE}% line.`
     : `macOS says ${apple}%, ${d === 0 ? 'on' : `${-d} points under`} the ${APPLE_LINE}% line.`;
 }
+
+// The server's perCycle is already in percent (percent lost divided by cycles).
+export const perCycleText = (perCycle: number) => `${perCycle.toFixed(3)}%`;
+
+// A round step for about four lines across a count.
+export function countStep(range: number): number {
+  return [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => range / s <= 4) ?? 1000;
+}

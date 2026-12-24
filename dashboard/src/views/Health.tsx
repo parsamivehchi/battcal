@@ -5,6 +5,7 @@ import { HEALTH_SERIES, HealthCurve, type HealthKey } from '../components/Health
 import { TimeChart } from '../components/draw/TimeChart';
 import { day, Key, stamp } from '../components/draw/bits';
 import { steppedScale } from '../chartUtils';
+import { countStep } from '../lib/capacity';
 import type { CycleRow } from '../data/types';
 
 const WINDOWS = [
@@ -96,7 +97,7 @@ export function Health() {
             className="h-[140px]"
             from={first.t - (pts.length > 1 ? (newest.t - first.t) * 0.02 : 86400e3)}
             to={newest.t + (pts.length > 1 ? (newest.t - first.t) * 0.02 : 86400e3)}
-            y={steppedScale(pts.map((h) => h.cycle), Math.max(1, Math.ceil((newest.cycle - first.cycle) / 4)))}
+            y={steppedScale(pts.map((h) => h.cycle), countStep(newest.cycle - first.cycle))}
             lines={[{ id: 'cycle', color: 'var(--chart-1)', step: true, fill: true, runs: [pts.map((h) => ({ t: h.t, v: h.cycle }))] }]}
             samples={pts.map((h) => h.t)}
             label={`Cycle count, ${first.cycle} on ${day(first.t)} to ${newest.cycle} on ${day(newest.t)}.`}

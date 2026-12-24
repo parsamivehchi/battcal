@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { agoText, durText, gapsIn, kindOf, mergeSeries, nearest, runsOf, spanStats, thin, toPoints } from '../src/lib/band.ts';
 import { eventKind, parseLog } from '../src/lib/log.ts';
 import { createTelemetryPager } from '../src/data/pager.ts';
-import { lineFinding, percentOf, scaleFloor } from '../src/lib/capacity.ts';
+import { countStep, lineFinding, percentOf, perCycleText, scaleFloor } from '../src/lib/capacity.ts';
 import { weekOf } from '../src/lib/week.ts';
 import { readFileSync } from 'node:fs';
 
@@ -151,4 +151,10 @@ test('every address still resolves', () => {
     assert.ok(nav.includes(`to: '${path}'`), path);
   }
   assert.ok(app.includes('<Route path="*" element={<Navigate to="/overview" replace />} />'));
+});
+
+test('percent per cycle is not multiplied twice, and count axes are round', () => {
+  assert.equal(perCycleText(8.3 / 207), '0.040%');
+  assert.equal(countStep(27), 10);
+  assert.equal(countStep(3), 1);
 });

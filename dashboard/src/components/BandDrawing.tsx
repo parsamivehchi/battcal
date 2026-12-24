@@ -12,11 +12,12 @@ const KINDS: Kind[] = ['charging', 'draining', 'resting'];
 const SHAPE = { charging: 'solid', draining: 'hollow', resting: 'hair' } as const;
 const signed = (w: number) => `${w > 0 ? '+' : ''}${w.toFixed(1)} W`;
 
-export function BandDrawing({ pts, from, to, band, measure, old, className }: {
+export function BandDrawing({ pts, from, to, band, measure, old, className, gapLabel }: {
   pts: Pt[];
   from: number;
   to: number;
-  band: { low: number; high: number };
+  band?: { low: number; high: number };  // absent until the Mac's status is read
+  gapLabel: (g: { from: number; to: number }) => string;
   measure: Measure;
   old: boolean;
   className: string;
@@ -71,8 +72,9 @@ export function BandDrawing({ pts, from, to, band, measure, old, className }: {
         lines={lines}
         samples={model.samples}
         band={measure === 'pct' ? band : undefined}
-        refs={measure === 'w' ? [{ v: 0, label: 'above: into the battery' }] : undefined}
+        refs={measure === 'w' ? [{ v: 0, label: 'above 0: into the battery' }] : undefined}
         gaps={model.gaps}
+        gapLabel={gapLabel}
         ribbon={model.runs.filter((r) => r.pts.length > 1).map((r) => ({ kind: r.kind, from: r.pts[0].t, to: r.pts[r.pts.length - 1].t }))}
         yFmt={(v) => `${v}`}
         end={lastPt && lastV != null ? {
@@ -81,7 +83,7 @@ export function BandDrawing({ pts, from, to, band, measure, old, className }: {
           color: old ? 'var(--tx-3)' : KIND_COLOR[kindOf(lastPt.w)],
           text: measure === 'pct' ? `${lastPt.pct}%` : measure === 'w' ? `${lastPt.w.toFixed(0)} W` : `${lastV}°`,
         } : null}
-        label={`${what} from ${stamp(from)} to ${stamp(to)}${measure === 'pct' ? `, limits ${band.low} and ${band.high} percent` : ''}${lastPt ? `, newest reading ${lastPt.pct} percent at ${stamp(lastPt.t)}` : ', no readings'}.`}
+        label={`${what} from ${stamp(from)} to ${stamp(to)}${measure === 'pct' && band ? `, limits ${band.low} and ${band.high} percent` : ''}${lastPt ? `, newest reading ${lastPt.pct} percent at ${stamp(lastPt.t)}` : ', no readings'}.`}
         card={(i) => {
           const p = model.byTime.get(model.samples[i])!;
           return (

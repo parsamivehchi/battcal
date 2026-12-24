@@ -4,7 +4,7 @@ import { useData } from '../data/data-context';
 import type { Evidence } from '../data/types';
 import { Card } from '../kit/ui';
 import { agoText } from '../lib/band';
-import { APPLE_LINE, lineFinding, percentOf, scaleFloor } from '../lib/capacity';
+import { APPLE_LINE, lineFinding, percentOf, perCycleText, scaleFloor } from '../lib/capacity';
 import { stamp, useNow } from '../components/draw/bits';
 
 // Honest AppleCare evidence + pre-appointment prep. Leads with the macOS number
@@ -103,7 +103,7 @@ export function GeniusBar() {
         {ev?.projection && (
           <p className="mt-4 text-[13.5px] leading-relaxed" style={{ color: 'var(--tx-2)' }}>
             <b>Degradation vs. cycle life:</b> {ev.projection.lostPct}% capacity lost in {ev.projection.cyclesNow} cycles
-            ({(ev.projection.perCycle * 100).toFixed(3)}% per cycle so far), against Apple's 80%-at-{ev.projection.designCycles}-cycle
+            ({perCycleText(ev.projection.perCycle)} per cycle so far), against Apple's 80%-at-{ev.projection.designCycles}-cycle
             design spec. Lithium fade is nonlinear (faster early, then it flattens), so this is the measured rate to date,
             not a forward projection. A supporting engineering point for a senior advisor.
           </p>

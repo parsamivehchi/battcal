@@ -93,7 +93,7 @@ export function RemoteCommands() {
         {rows.length > 0 && (
           <ul className="space-y-1">
             {rows.slice(0, 5).map((r) => (
-              <li key={r.id} className="flex items-center gap-2 text-xs tabular-nums" style={{ color: 'var(--tx-2)' }}>
+              <li key={r.id} className="flex items-center gap-2 text-xs draw-figures" style={{ color: 'var(--tx-2)' }}>
                 <span
                   className="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
                   style={{
