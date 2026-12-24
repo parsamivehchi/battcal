@@ -2,8 +2,8 @@
 // OAuth 2.1 authorization-code + PKCE flow, and /auth/callback verifies the id_token and mints the
 // local session.
 //
-// Pre-auth surface: no PII, no explanatory copy. Domain, app name, clock, one button. The card is
-// always dark glass (matches the hub login), so there is no theme boot script on this page.
+// Pre-auth surface: no PII, no explanatory copy. Domain, app name, clock, one button. The card
+// follows the app's theme (see login-card.tsx), so there is no theme boot script on this page.
 //
 // This file is the SERVER half: metadata + the ?error= lookup. The card itself is a client component
 // because the domain chip and clock are browser-only values (and any DOM the server writes here

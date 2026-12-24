@@ -1,0 +1,28 @@
+/* The drawings. Colours come from the theme tokens only, so a new theme carries over. */
+.draw-figures { font-variant-numeric: tabular-nums; }
+.draw { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none; border-radius: 8px; }
+.draw:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.draw svg { display: block; width: 100%; height: 100%; overflow: visible; cursor: crosshair; }
+.draw text { font-size: 12.5px; fill: var(--tx-3); font-variant-numeric: tabular-nums; }
+.draw-card {
+  position: absolute; top: 4px; z-index: 2; pointer-events: none; min-width: 9.5rem; max-width: 15rem;
+  padding: 8px 10px; border-radius: 12px; font-size: 12.5px; line-height: 18px;
+  background: var(--card); color: var(--tx); border: 1px solid var(--card-border);
+  box-shadow: 0 12px 32px -8px rgb(0 0 0 / .18); animation: draw-pop 140ms cubic-bezier(.22, 1, .36, 1);
+}
+.draw-card-below { position: static; margin-top: 4px; max-width: none; }
+.draw-first { animation: draw-first 700ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes draw-pop { from { opacity: 0; transform: translateY(2px); } }
+@keyframes draw-first { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }
+@media (prefers-reduced-motion: reduce) {
+  .draw-card, .draw-first, .animate-page-enter { animation: none; }
+}
+@media (pointer: coarse) {
+  .touch-tall { min-height: 44px; }
+  /* a link in a line of text: a taller target that does not move the line */
+  .touch-link { padding-block: 14px; }
+  /* and room under it, so that target does not lie on the drawing below */
+  .link-room { margin-bottom: 16px; }
+  /* the kit's segmented control is 36 px; a finger gets 44 without editing the kit */
+  #bc-main [role='group'][aria-label] > button { min-height: 44px; min-width: 44px; }
+}

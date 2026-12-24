@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { RotateCcw, Gauge, Eye, Power } from 'lucide-react';
+import { RotateCcw, Gauge, Power } from 'lucide-react';
 import { useData } from '../data/data-context';
 import type { Mode, Schedule } from '../data/types';
-import { Card, ChartCard, PageHeader } from '../kit/ui';
+import { ChartCard } from '../kit/ui';
+import { WeekDrawing } from '../components/WeekDrawing';
+import { DAY_NAMES } from '../lib/week';
+import { agoText, OLD_AFTER_MS } from '../lib/band';
+import { useNow } from '../components/draw/bits';
 import { RemoteCommands } from '../components/RemoteCommands';
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const toColon = (hhmm?: string) => (hhmm && hhmm.length === 4 ? `${hhmm.slice(0, 2)}:${hhmm.slice(2)}` : '');
 
 const HOW_ROWS: Array<{ key: string; title: string; body: string }> = [
@@ -54,16 +57,7 @@ function ScheduleEditor({ schedule, onSave, readOnly }: {
     if (schedule.end) setEnd(toColon(schedule.end));
   }, [schedule, seeded]);
 
-  if (readOnly) {
-    return (
-      <p className="text-xs" style={{ color: 'var(--tx-2)' }}>
-        {schedule?.enabled
-          ? `Cycling ${(schedule.days ?? []).map((d) => DAY_NAMES[d - 1]).join(' ')} ${toColon(schedule.start)}-${toColon(schedule.end)} · ${schedule.inWindow ? 'inside work hours now' : 'off hours now (charging normally)'}`
-          : 'No work schedule set - cycling runs whenever the other gates allow.'}
-        <span style={{ color: 'var(--tx-3)' }}> Editing is local-only (this is the read-only mirror).</span>
-      </p>
-    );
-  }
+  if (readOnly) return null; // the week drawing above says it all
 
   const valid = days.length > 0 && start < end;
   const save = (en: boolean, d: number[], s: string, e: string) => {
@@ -89,7 +83,7 @@ function ScheduleEditor({ schedule, onSave, readOnly }: {
             const on = days.includes(i + 1);
             return (
               <button key={n} type="button" aria-pressed={on} disabled={!enabled} onClick={() => toggleDay(i + 1)}
-                className="px-2.5 py-1.5 text-xs font-medium transition-colors"
+                className="touch-tall px-2.5 py-1.5 text-xs font-medium transition-colors"
                 style={{
                   background: on ? 'color-mix(in srgb, var(--accent) 14%, transparent)' : 'var(--card)',
                   color: on ? 'var(--accent-dark)' : 'var(--tx-2)',
@@ -143,7 +137,7 @@ function EnginePower() {
   );
 
   return (
-    <ChartCard title="Engine power" subtitle="the true off switch - off means stock Apple charging, nothing left running">
+    <ChartCard title="Engine power" subtitle="Off means stock Apple charging, nothing left running.">
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
           style={{
@@ -171,8 +165,12 @@ function EnginePower() {
 }
 
 export function Settings() {
-  const { status, readOnly, doControl } = useData();
-  const mode = status?.mode ?? 'longevity';
+  const { status, errs, readOnly, doControl } = useData();
+  const now = useNow();
+  const readAt = status?.updatedAt ? new Date(status.updatedAt).getTime() : NaN;
+  const age = Number.isFinite(readAt) ? Math.max(0, now - readAt) : null;
+  const old = age != null && age > OLD_AFTER_MS;
+  const mode = status?.mode; // unknown until read: nothing is marked as current
   const activeHowKey = status?.paused || status?.state === 'stopped' ? 'off' : mode;
 
   const modeRow = (m: Mode, title: string, desc: string) => {
@@ -195,9 +193,9 @@ export function Settings() {
           style={{ background: 'color-mix(in srgb, var(--accent) 14%, transparent)', color: 'var(--accent)' }}>
           {m === 'longevity' ? <RotateCcw size={16} /> : <Gauge size={16} />}
         </span>
-        <span>
-          <span className="block text-[13px] font-semibold" style={{ color: 'var(--tx)' }}>{title}</span>
-          <span className="block text-[11px]" style={{ color: 'var(--tx-3)' }}>{desc}</span>
+        <span className="min-w-0">
+          <span className="block text-[14px] font-semibold" style={{ color: 'var(--tx)' }}>{title}</span>
+          <span className="block text-[12.5px]" style={{ color: 'var(--tx-3)' }}>{desc}{active ? ' · in use' : ''}</span>
         </span>
       </button>
     );
@@ -205,37 +203,44 @@ export function Settings() {
 
   return (
     <div className="animate-page-enter space-y-4">
-      <PageHeader title="Settings" subtitle="mode, work schedule, and how the cycling works" />
+      <h1 className="text-[22px] font-semibold tracking-tight sm:text-[28px]" style={{ color: 'var(--tx)' }}>Settings</h1>
+      <div className="space-y-1">
+        {readOnly && (
+          <p className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>
+            No direct control here, on purpose: the buttons under Ask the Mac only queue a request, and the Mac decides.
+          </p>
+        )}
+        <p className={errs.status || old ? 'text-base font-medium' : 'text-[12.5px]'}
+          style={{ color: errs.status || old ? 'var(--st-warning)' : 'var(--tx-3)' }}>
+          {!status ? (errs.status ? 'Could not read the Mac’s settings.' : 'Reading the Mac’s settings…')
+            : age == null ? 'Time of reading unknown.'
+              : old ? `Old: settings read ${agoText(age)}.` : `Read ${agoText(age)}.`}
+          {status && errs.status ? ' Could not refresh them.' : ''}
+        </p>
+      </div>
 
-      {readOnly && (
-        <Card className="flex items-center gap-2">
-          <Eye size={15} style={{ color: 'var(--st-info)' }} />
-          <span className="text-xs" style={{ color: 'var(--tx-2)' }}>
-            Read-only mirror: direct controls run on the Mac (local dashboard or menu bar). Remote commands below are queued intents the Mac validates and executes itself.
-          </span>
-        </Card>
-      )}
+      <ChartCard title="Work schedule" subtitle="Outside these hours the battery charges to 100% like a stock Mac.">
+        {status?.schedule ? <WeekDrawing schedule={status.schedule} />
+          : <p className="text-sm" style={{ color: 'var(--tx-3)' }}>{status ? 'This Mac has not sent a schedule.' : 'Not read.'}</p>}
+        {!readOnly && (
+          <div className="mt-4">
+            <ScheduleEditor schedule={status?.schedule} readOnly={readOnly} onSave={(p) => doControl('schedule', 'Schedule update', p)} />
+          </div>
+        )}
+      </ChartCard>
 
       <RemoteCommands />
 
-      <ChartCard title="Mode" subtitle="which band the engine cycles in (pause/resume lives on Overview)">
+      <ChartCard title="Mode" subtitle="The band the engine cycles in.">
         <div className="grid gap-2 sm:grid-cols-2">
           {modeRow('longevity', 'Longevity 10-90', 'Cycle 10-90%, never sit at 100%')}
           {modeRow('calibration', 'Calibration 5-100', 'Full 5-100% passes to re-train the health numbers')}
         </div>
       </ChartCard>
 
-      <ChartCard title="Work schedule" subtitle="cycle only inside this window; outside it the battery charges normally to 100% like a stock Mac. Manual pause/resume wins until the next boundary.">
-        <ScheduleEditor
-          schedule={status?.schedule}
-          readOnly={readOnly}
-          onSave={(p) => doControl('schedule', 'Schedule update', p)}
-        />
-      </ChartCard>
-
       <EnginePower />
 
-      <ChartCard title="How BattCal works" subtitle="the four states, with the active one highlighted">
+      <ChartCard title="How BattCal works">
         <div className="space-y-2">
           {HOW_ROWS.map((r) => {
             const active = activeHowKey === r.key;
@@ -248,7 +253,7 @@ export function Settings() {
                 <div className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: 'var(--tx)' }}>
                   {r.title}
                   {active && (
-                    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                    <span className="rounded-full px-2 py-0.5 text-[12.5px] font-semibold"
                       style={{ background: 'color-mix(in srgb, var(--accent) 16%, transparent)', color: 'var(--accent-dark)' }}>
                       active now
                     </span>
@@ -261,9 +266,9 @@ export function Settings() {
         </div>
       </ChartCard>
 
-      <p className="text-[11px]" style={{ color: 'var(--tx-3)' }}>
-        BattCal · <a href="https://github.com/parsamivehchi/battcal" className="underline" style={{ color: 'var(--accent-dark)' }}>github.com/parsamivehchi/battcal</a>
-        {' '}· engine polls every 15 s, dashboard refreshes every 60 s · theme switcher lives in the sidebar footer
+      <p className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>
+        BattCal · <a href="https://github.com/parsamivehchi/battcal" className="touch-link underline" style={{ color: 'var(--accent-dark)' }}>github.com/parsamivehchi/battcal</a>
+        {' '}· the engine reads the battery every 15 s
       </p>
     </div>
   );
