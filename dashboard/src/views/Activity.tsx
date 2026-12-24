@@ -67,7 +67,7 @@ export function Activity() {
             <p className="mb-3 text-[12.5px]" style={{ color: errs.data ? 'var(--st-error)' : 'var(--tx-3)' }}>
               {/* The log has no time zone, so no age is worked out from it. */}
               {day(current.t)}, {current.time} on the Mac's clock
-              {errs.data ? '. Could not refresh the log.' : picked == null ? '. The newest event.' : ''}
+              {errs.data ? '. The newest read from the Mac failed.' : picked == null ? '. The newest event.' : ''}
             </p>
             <div
               ref={setRef}

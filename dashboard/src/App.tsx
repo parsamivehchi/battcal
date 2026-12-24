@@ -65,7 +65,7 @@ function GlobalNotices() {
       {(errs.status || errs.data) && (
         <div role="alert" className="mb-3 rounded-lg border px-3 py-2 text-xs"
           style={{ borderColor: 'var(--st-error)', color: 'var(--st-error)', background: 'color-mix(in srgb, var(--st-error) 7%, transparent)' }}>
-          Could not read from BattCal just now. {status ? 'What you see is the last reading.' : 'Nothing has been read yet.'} ({errs.status || errs.data})
+          Could not read from BattCal just now. {status ? 'What you see is the last reading.' : 'The Mac’s status has not been read yet.'} ({errs.status || errs.data})
         </div>
       )}
       {status?.namespaceConflict && (

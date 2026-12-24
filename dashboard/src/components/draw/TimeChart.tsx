@@ -1,6 +1,6 @@
 // One SVG time drawing that answers the pointer: hover or tap reads a moment, a drag reads
 // a span, arrow keys do both (Shift extends), Escape lets go. No chart library.
-import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { nearest, type Kind, type Span } from '../../lib/band';
 import { niceTimeTicks, tickLabels, type Scale } from '../../chartUtils';
 import './draw.css';
@@ -70,6 +70,36 @@ export function TimeChart({
   const [sel, setSel] = useState<number | null>(null); // where a span started
   const drag = useRef<{ x: number; t: number } | null>(null);
   const hatch = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const away = useRef<{ x: number; y: number } | null>(null); // a press that began elsewhere
+
+  // A tap elsewhere lets go; a scroll does not. It waits until the click has landed, so
+  // nothing under the finger moves first when the card below the drawing goes away.
+  const reading = at != null;
+  useEffect(() => {
+    if (!reading) return;
+    let timer = 0;
+    const press = (e: globalThis.PointerEvent) => {
+      away.current = root.current?.contains(e.target as Node) ? null : { x: e.clientX, y: e.clientY };
+    };
+    const lift = (e: globalThis.PointerEvent) => {
+      const a = away.current;
+      if (!a) return;
+      if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 8) { away.current = null; return; }
+      timer = window.setTimeout(() => { away.current = null; setAt(null); setSel(null); }, 60);
+    };
+    const scrolled = () => { away.current = null; };
+    document.addEventListener('pointerdown', press, true);
+    document.addEventListener('pointerup', lift, true);
+    document.addEventListener('pointercancel', scrolled, true);
+    return () => {
+      window.clearTimeout(timer);
+      away.current = null;
+      document.removeEventListener('pointerdown', press, true);
+      document.removeEventListener('pointerup', lift, true);
+      document.removeEventListener('pointercancel', scrolled, true);
+    };
+  }, [reading]);
 
   const left = 34;
   const right = end ? 46 : 8;
@@ -111,6 +141,8 @@ export function TimeChart({
     setAt(t);
   };
   const up = () => { drag.current = null; };
+  // The browser took the finger for a scroll: nothing was picked, unless a span already was.
+  const cancel = () => { drag.current = null; if (sel == null) setAt(null); };
   const leave = (e: PointerEvent) => { if (e.pointerType === 'mouse' && !drag.current && sel == null) setAt(null); };
 
   const key = (e: KeyboardEvent) => {
@@ -135,11 +167,15 @@ export function TimeChart({
   const labelled = ticks.filter((_, i) => i % every === 0);
   const tickText = tickLabels(labelled, span);
   const cardX = shown >= 0 ? x(samples[shown]) : 0;
-  // On a narrow drawing the span card would cover what was picked, so it sits under it.
-  // Never above: that is where the reading's age is.
+  // On a narrow drawing the span card would cover what was picked, so it sits under it, in
+  // the page, and pushes the legend down. Never above: that is where the reading's age is.
   const below = spanning && w < 420;
 
+  const content = shown < 0 ? null
+    : spanning ? spanCard!(Math.min(samples[anchor], samples[shown]), Math.max(samples[anchor], samples[shown])) : card(shown);
+
   return (
+    <div ref={root}>
     <div
       ref={setRef}
       className={`draw ${className ?? ''}`}
@@ -150,9 +186,9 @@ export function TimeChart({
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
-      onPointerCancel={up}
+      onPointerCancel={cancel}
       onPointerLeave={leave}
-      onBlur={() => { setAt(null); setSel(null); }}
+      onBlur={() => { if (!away.current) { setAt(null); setSel(null); } }}
     >
       {w > 0 && (
         <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
@@ -252,15 +288,19 @@ export function TimeChart({
         </svg>
       )}
       <div aria-live="polite">
-        {shown >= 0 && (
+        {shown >= 0 && !below && (
           <div
-            className={below ? 'draw-card draw-card-below' : 'draw-card'}
-            style={below ? undefined : cardX > w / 2 ? { right: Math.max(0, w - cardX + 10) } : { left: cardX + 10 }}
+            className="draw-card"
+            style={cardX > w / 2 ? { right: Math.max(0, w - cardX + 10) } : { left: cardX + 10 }}
           >
-            {spanning ? spanCard!(Math.min(samples[anchor], samples[shown]), Math.max(samples[anchor], samples[shown])) : card(shown)}
+            {content}
           </div>
         )}
       </div>
+    </div>
+    <div aria-live="polite">
+      {below && <div className="draw-card draw-card-below">{content}</div>}
+    </div>
     </div>
   );
 }

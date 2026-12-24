@@ -165,9 +165,9 @@ export function Overview() {
         <div className="mt-6">
           {newestHealth ? (
             <>
-              <div className="draw-figures mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12.5px]" style={{ color: 'var(--tx-2)' }}>
+              <div className="draw-figures link-room mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12.5px]" style={{ color: 'var(--tx-2)' }}>
                 <h2 className="text-base font-semibold" style={{ color: 'var(--tx)' }}>
-                  {status?.rawHealthPct != null ? `Health now ${status.rawHealthPct}%` : 'Health'}
+                  {status?.rawHealthPct == null ? 'Health' : old ? `Health ${status.rawHealthPct}% when last read` : `Health now ${status.rawHealthPct}%`}
                 </h2>
                 <span className="flex flex-wrap items-center gap-x-4">
                   <Key color="var(--chart-4)">{newestHealth.raw != null ? 'True (gauge)' : 'Gauge health not read'}</Key>

@@ -64,12 +64,14 @@ export function DataProvider({ source, children }: { source: BattcalDataSource; 
 
   const refreshData = useCallback(async (h: number) => {
     const mine = ++ask.current;
+    // Cycles and the log are one request each: shown as they arrive, not after the paged history.
+    const show = <T,>(read: Promise<T>, set: (v: T) => void) => read.then((v) => { if (mine === ask.current) set(v); });
     try {
-      const [t, d, c, l] = await Promise.all([
-        source.getTelemetry(h), source.getTelemetry(24), source.getCycles(), source.getLog(),
+      const [t, d] = await Promise.all([
+        source.getTelemetry(h), source.getTelemetry(24), show(source.getCycles(), setCycles), show(source.getLog(), setLog),
       ]);
       if (mine !== ask.current) return;
-      setRows(t); setRowsHours(h); setDayRows(d); setCycles(c); setLog(l); setErrs((p) => ({ ...p, data: undefined }));
+      setRows(t); setRowsHours(h); setDayRows(d); setErrs((p) => ({ ...p, data: undefined }));
     } catch (e) { if (mine === ask.current) setErrs((p) => ({ ...p, data: String(e) })); }
   }, [source]);
 

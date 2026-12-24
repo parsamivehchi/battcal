@@ -10,7 +10,7 @@
   background: var(--card); color: var(--tx); border: 1px solid var(--card-border);
   box-shadow: 0 12px 32px -8px rgb(0 0 0 / .18); animation: draw-pop 140ms cubic-bezier(.22, 1, .36, 1);
 }
-.draw-card-below { top: calc(100% + 4px); left: 0; right: 0; max-width: none; }
+.draw-card-below { position: static; margin-top: 4px; max-width: none; }
 .draw-first { animation: draw-first 700ms cubic-bezier(.22, 1, .36, 1) both; }
 @keyframes draw-pop { from { opacity: 0; transform: translateY(2px); } }
 @keyframes draw-first { from { clip-path: inset(-20px 100% -20px -20px); } to { clip-path: inset(-20px -20px -20px -20px); } }
@@ -21,6 +21,8 @@
   .touch-tall { min-height: 44px; }
   /* a link in a line of text: a taller target that does not move the line */
   .touch-link { padding-block: 14px; }
+  /* and room under it, so that target does not lie on the drawing below */
+  .link-room { margin-bottom: 16px; }
   /* the kit's segmented control is 36 px; a finger gets 44 without editing the kit */
   #bc-main [role='group'][aria-label] > button { min-height: 44px; min-width: 44px; }
 }

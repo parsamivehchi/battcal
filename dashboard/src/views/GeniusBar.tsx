@@ -194,15 +194,15 @@ function CapacityScale({ apple, gauge }: { apple: number | null; gauge: number |
   const left = (v: number) => `${((v - floor) / (top - floor)) * 100}%`;
   const marks = [
     { id: 'line' as const, v: APPLE_LINE, name: `${APPLE_LINE}% line`, color: 'var(--st-error)', note: 'At this macOS capacity or below, Apple replaces the battery under AppleCare.' },
-    ...(gauge != null ? [{ id: 'gauge' as const, v: gauge, name: `Gauge ${gauge}%`, color: 'var(--chart-2)', note: 'The raw gauge reading. Useful as a record; Apple does not decide by it.' }] : []),
-    ...(apple != null ? [{ id: 'apple' as const, v: apple, name: `macOS ${apple}%`, color: 'var(--accent)', note: 'Maximum Capacity as macOS reports it. This is the number Apple decides on.' }] : []),
+    ...(gauge != null ? [{ id: 'gauge' as const, v: gauge, name: `Gauge ${gauge}%`, color: 'var(--chart-4)', note: 'The raw gauge reading. Useful as a record; Apple does not decide by it.' }] : []),
+    ...(apple != null ? [{ id: 'apple' as const, v: apple, name: `macOS ${apple}%`, color: 'var(--chart-5)', note: 'Maximum Capacity as macOS reports it. This is the number Apple decides on.' }] : []),
   ];
   const on = marks.find((m) => m.id === picked) ?? marks[0];
   return (
     <div className="draw-figures mt-4">
       <div className="relative h-4 rounded-full" style={{ background: 'var(--card-hover)', printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} aria-hidden>
         <div className="absolute inset-y-0 left-0 rounded-l-full" style={{ width: left(APPLE_LINE), background: 'color-mix(in srgb, var(--st-error) 14%, transparent)' }} />
-        {apple != null && <div className="absolute inset-y-1 left-0 rounded-full" style={{ width: left(apple), background: 'var(--accent)' }} />}
+        {apple != null && <div className="absolute inset-y-1 left-0 rounded-full" style={{ width: left(apple), background: 'var(--chart-5)' }} />}
         {marks.map((m) => (
           <div key={m.id} className="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full" style={{ left: left(m.v), background: m.color }} />
         ))}
