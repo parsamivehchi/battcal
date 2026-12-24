@@ -4,18 +4,13 @@
 // the derived series (chartPts, healthPts, story, impact, eta). Both mounts (local
 // Vite with controls, cloud Next read-only) share this provider; only the injected
 // BattcalDataSource differs.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BattcalDataSource } from './data-source';
 import type { CycleRow, HealthPt, Mode, Pt, Status, TelemetryRow } from './types';
 import { csvDateMs, flowTargetOf, pos } from '../lib/derive';
+import { mergeSeries, spanStats, toPoints, type SpanStats } from '../lib/band';
 
 export interface Errs { status?: string; data?: string; action?: string }
-
-export interface Story {
-  drainH: string; chargeH: string; idleH: string; dischargeWh: string;
-  minPct: number | null; maxPct: number | null; minT: number | null; maxT: number | null;
-  turnarounds: number;
-}
 
 export interface Impact {
   sinceDays: string; startCycle: number; cyclesAdded: number; perDay: string; perMonth: number;
@@ -37,10 +32,11 @@ interface DataCtx {
   // No-op when the source has no controls (read-only mount).
   doControl: (fn: string, label: string, arg?: number | Mode | object) => void;
   // Derived series
-  chartPts: Pt[];
-  usingLiveBuf: boolean;
+  chartPts: Pt[];             // history plus the readings taken since the page opened
+  rowsHours: number | null;   // the window the history was loaded for; null until it arrives
   healthPts: HealthPt[];
-  story: Story | null;
+  dayStats: SpanStats | null; // the last 24 hours, counting only time with readings
+  dayTurns: number;           // band cycles finished in the last 24 hours
   impact: Impact | null;
   eta: { text: string; targetPct: number } | null;
 }
@@ -50,6 +46,8 @@ const Ctx = createContext<DataCtx | null>(null);
 export function DataProvider({ source, children }: { source: BattcalDataSource; children: ReactNode }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [rows, setRows] = useState<TelemetryRow[]>([]);
+  const [rowsHours, setRowsHours] = useState<number | null>(null);
+  const ask = useRef(0); // only the newest request may set the history
   const [dayRows, setDayRows] = useState<TelemetryRow[]>([]);
   const [cycles, setCycles] = useState<CycleRow[]>([]);
   const [log, setLog] = useState<string[]>([]);
@@ -65,12 +63,14 @@ export function DataProvider({ source, children }: { source: BattcalDataSource; 
   }, [source]);
 
   const refreshData = useCallback(async (h: number) => {
+    const mine = ++ask.current;
     try {
       const [t, d, c, l] = await Promise.all([
         source.getTelemetry(h), source.getTelemetry(24), source.getCycles(), source.getLog(),
       ]);
-      setRows(t); setDayRows(d); setCycles(c); setLog(l); setErrs((p) => ({ ...p, data: undefined }));
-    } catch (e) { setErrs((p) => ({ ...p, data: String(e) })); }
+      if (mine !== ask.current) return;
+      setRows(t); setRowsHours(h); setDayRows(d); setCycles(c); setLog(l); setErrs((p) => ({ ...p, data: undefined }));
+    } catch (e) { if (mine === ask.current) setErrs((p) => ({ ...p, data: String(e) })); }
   }, [source]);
 
   useEffect(() => {
@@ -123,16 +123,9 @@ export function DataProvider({ source, children }: { source: BattcalDataSource; 
     refreshStatus();
   }, [source, refreshStatus]);
 
-  const pts: Pt[] = useMemo(() => rows.map((r) => ({
-    t: new Date(r.ts).getTime(), pct: r.pct, w: r.battery_W, temp: pos(r.temp_C), state: r.state,
-  })).filter((p) => Number.isFinite(p.t)), [rows]);
-
-  // Engine telemetry when present and fresh; otherwise the live status buffer.
-  const chartPts = useMemo(() => {
-    const stale = !pts.length || (Date.now() - pts[pts.length - 1].t) > 120e3;
-    return stale && liveBuf.length ? liveBuf : pts;
-  }, [pts, liveBuf]);
-  const usingLiveBuf = chartPts === liveBuf && liveBuf.length > 0;
+  const pts = useMemo(() => toPoints(rows), [rows]);
+  // A paused engine writes no history, so the live readings are added after it, never instead.
+  const chartPts = useMemo(() => mergeSeries(pts, liveBuf), [pts, liveBuf]);
 
   const healthPts = useMemo(() => cycles.map((c) => ({
     t: csvDateMs(c.date),
@@ -143,35 +136,11 @@ export function DataProvider({ source, children }: { source: BattcalDataSource; 
     apple: pos(typeof c.apple_health === 'string' ? Number(String(c.apple_health).replace('%', '')) : c.apple_health),
   })).filter((h) => Number.isFinite(h.t)), [cycles, status?.designMah]);
 
-  // "Last 24h story": dt-weighted aggregates from full-day telemetry.
-  const story = useMemo<Story | null>(() => {
-    if (dayRows.length < 2) return null;
-    let drainMs = 0, chargeMs = 0, idleMs = 0, dischargeWh = 0;
-    let minPct = Infinity, maxPct = -Infinity, minT = Infinity, maxT = -Infinity;
-    for (let i = 1; i < dayRows.length; i++) {
-      const a = dayRows[i - 1], b = dayRows[i];
-      const dt = Math.min(new Date(b.ts).getTime() - new Date(a.ts).getTime(), 5 * 60e3);
-      if (dt <= 0) continue;
-      if (a.state === 'drain') drainMs += dt;
-      else if (a.state === 'charge' || a.state === 'hold') chargeMs += dt;
-      else idleMs += dt;
-      if (a.battery_W < 0) dischargeWh += (Math.abs(a.battery_W) * dt) / 3600e3;
-      minPct = Math.min(minPct, a.pct); maxPct = Math.max(maxPct, a.pct);
-      const tc = pos(a.temp_C);
-      if (tc != null) { minT = Math.min(minT, tc); maxT = Math.max(maxT, tc); }
-    }
-    const turnarounds = cycles.filter((c) => Date.now() - csvDateMs(c.date) < 24 * 3600e3).length;
-    const hrs = (ms: number) => (ms / 3600e3).toFixed(1);
-    // Fold in the final row's pct (the loop only reads dayRows[i-1]) and guard the
-    // +/-Infinity seed from leaking to the UI when no interval had dt>0.
-    const lastPct = dayRows[dayRows.length - 1]?.pct;
-    if (typeof lastPct === 'number') { minPct = Math.min(minPct, lastPct); maxPct = Math.max(maxPct, lastPct); }
-    return {
-      drainH: hrs(drainMs), chargeH: hrs(chargeMs), idleH: hrs(idleMs), dischargeWh: dischargeWh.toFixed(1),
-      minPct: Number.isFinite(minPct) ? minPct : null, maxPct: Number.isFinite(maxPct) ? maxPct : null,
-      minT: Number.isFinite(minT) ? minT : null, maxT: Number.isFinite(maxT) ? maxT : null, turnarounds,
-    };
-  }, [dayRows, cycles]);
+  const dayStats = useMemo(() => {
+    const day = toPoints(dayRows);
+    return day.length > 1 ? spanStats(day, day[0].t, day[day.length - 1].t) : null;
+  }, [dayRows]);
+  const dayTurns = useMemo(() => cycles.filter((c) => Date.now() - csvDateMs(c.date) < 24 * 3600e3).length, [cycles]);
 
   // How is BattCal affecting the cycle counter and the health numbers?
   const impact = useMemo<Impact | null>(() => {
@@ -218,7 +187,7 @@ export function DataProvider({ source, children }: { source: BattcalDataSource; 
     source,
     readOnly: source.readOnly,
     status, cycles, log, errs, hours, setHours, refreshStatus, doControl,
-    chartPts, usingLiveBuf, healthPts, story, impact, eta,
+    chartPts, rowsHours, healthPts, dayStats, dayTurns, impact, eta,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

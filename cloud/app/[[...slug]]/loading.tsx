@@ -8,15 +8,10 @@ import { Skeleton } from '../../../dashboard/src/kit/ui';
 
 export default function Loading() {
   return (
-    <div className="mx-auto max-w-[1000px] space-y-4 p-4 sm:p-6" aria-hidden="true">
-      <Skeleton height={28} className="w-48" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Skeleton height={84} />
-        <Skeleton height={84} />
-        <Skeleton height={84} />
-        <Skeleton height={84} />
-      </div>
-      <Skeleton height={240} />
+    <div className="mx-auto max-w-[1400px] space-y-3 px-4 py-6 sm:px-6" aria-hidden="true">
+      <Skeleton height={32} className="w-48" />
+      <Skeleton height={460} />
+      <Skeleton height={48} />
     </div>
   );
 }

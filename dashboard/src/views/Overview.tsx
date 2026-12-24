@@ -1,200 +1,206 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Battery, Zap, Thermometer, HeartPulse, Apple, RotateCw, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useData } from '../data/data-context';
-import { flowOf, fmtDur, stateMeta, toneColor } from '../lib/derive';
-import { Card, Kpi, PageHeader, Segmented, Skeleton } from '../kit/ui';
-import { RemoteCommands } from '../components/RemoteCommands';
-
-const OverviewCharts = lazy(() => import('../Charts').then((m) => ({ default: m.OverviewCharts })));
+import { fmtDur, stateMeta, toneColor } from '../lib/derive';
+import { agoText, durText, OLD_AFTER_MS } from '../lib/band';
+import { Card, Segmented, Skeleton } from '../kit/ui';
+import { BandDrawing, type Measure } from '../components/BandDrawing';
+import { HealthCurve } from '../components/HealthCurve';
+import { day, Key, stamp, useNow } from '../components/draw/bits';
 
 const RANGES = [
   { value: '3', label: '3h' },
   { value: '12', label: '12h' },
   { value: '24', label: '24h' },
   { value: '72', label: '3d' },
-  { value: '0', label: 'All' },
 ];
-
+const ALL = { value: '0', label: 'All' };
+const MEASURES: { value: Measure; label: string }[] = [
+  { value: 'pct', label: 'Charge' },
+  { value: 'w', label: 'Power' },
+  { value: 'temp', label: 'Heat' },
+];
 const DEFAULT_BAND = { low: 10, high: 90 };
+const SMALL_HEALTH = ['raw', 'apple'] as const;
 
-function ChartsSkeleton() {
+export function Overview() {
+  const { status, errs, chartPts, rowsHours, healthPts, dayStats, dayTurns, eta, hours, setHours, readOnly, doControl } = useData();
+  const now = useNow();
+  const [measure, setMeasure] = useState<Measure>('pct');
+
+  // 1s countdown clock, ticking only while a benchmark-break countdown is on screen.
+  const [tick, setTick] = useState(() => Date.now());
+  // A schedule (off-hours) pause also carries a breakUntil epoch (the next window start)
+  // but is NOT a benchmark break - the state word explains it, no countdown banner.
+  const breakUntilMs = status?.breakUntil != null && status.pausedBy !== 'schedule' ? status.breakUntil * 1000 : null;
+  const breakActive = breakUntilMs != null && breakUntilMs > tick;
+  useEffect(() => {
+    if (!breakActive) return;
+    const id = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [breakActive]);
+
+  const readAt = status?.updatedAt ? new Date(status.updatedAt).getTime() : NaN;
+  const age = Number.isFinite(readAt) ? Math.max(0, now - readAt) : null;
+  const old = age != null && age > OLD_AFTER_MS;
+
+  // Throttle banner only when the Mac genuinely runs on battery: adapter software-cut by
+  // BattCal (server-reported ground truth) or physically unplugged.
+  const discharging = status?.batteryW != null && status.batteryW < -0.5;
+  const throttled = !old && discharging && (status?.adapterCut === true || status?.plugged === false);
+
+  const meta = stateMeta(status);
+  const band = status?.band ?? DEFAULT_BAND;
+
+  const last = chartPts.length ? chartPts[chartPts.length - 1].t : 0;
+  const to = Math.max(now, last);
+  const from = hours > 0 ? to - hours * 3600e3 : chartPts[0]?.t ?? to - 24 * 3600e3;
+  const loading = rowsHours !== hours;
+  const newestHealth = useMemo(() => healthPts.reduce<(typeof healthPts)[number] | null>((a, h) => (!a || h.t > a.t ? h : a), null), [healthPts]);
+
+  const figures = [
+    status?.batteryW != null ? `${status.batteryW > 0 ? '+' : ''}${status.batteryW} W` : null,
+    status?.tempC != null && status.tempC > 0 ? `${status.tempC} °C` : null,
+    status ? (status.plugged ? `${status.adapterW} W charger` : 'on battery') : null,
+    eta && !old ? `about ${eta.text} to ${eta.targetPct}%` : null,
+  ].filter(Boolean);
+
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <Card><Skeleton height={252} /></Card>
-      <Card><Skeleton height={252} /></Card>
-      <Card><Skeleton height={252} /></Card>
+    <div className="animate-page-enter space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[22px] font-semibold tracking-tight sm:text-[28px]" style={{ color: 'var(--tx)' }}>Overview</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          {!readOnly && status && (
+            <button
+              type="button"
+              onClick={() => (status.paused ? doControl('resume', 'Resume') : doControl('pause', 'Pause'))}
+              className="touch-tall inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-white"
+              style={{ background: 'var(--accent)' }}
+            >
+              {status.paused ? <><Play size={13} /> Resume cycling</> : <><Pause size={13} /> Charge full now</>}
+            </button>
+          )}
+          <Segmented label="Time range" options={readOnly ? RANGES : [...RANGES, ALL]} value={String(hours)} onChange={(v) => setHours(Number(v))} />
+        </div>
+      </div>
+
+      {breakActive ? (
+        <Notice action={!readOnly && <NoticeButton onClick={() => doControl('resume', 'Resume')}>Resume calibration now</NoticeButton>}>
+          <b>Benchmark break.</b> Full speed now, calibration resumes in <span className="draw-figures">{fmtDur(breakUntilMs! - tick)}</span>.
+        </Notice>
+      ) : throttled ? (
+        <Notice action={!readOnly && <NoticeButton onClick={() => doControl('break', 'Benchmark break', 30)}>Benchmark break (30 min)</NoticeButton>}>
+          <b style={{ color: 'var(--st-warning)' }}>The CPU is held back.</b> The Mac is running on battery, so benchmarks score low.
+        </Notice>
+      ) : null}
+
+      <Card>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          {status ? (
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="draw-figures text-[44px] font-semibold leading-none tracking-tight" style={{ color: old ? 'var(--tx-3)' : 'var(--tx)' }}>
+                {status.pct != null && status.pct > 0 ? <>{status.pct}<span className="text-[22px]">%</span></> : <span className="text-base">charge not read</span>}
+              </div>
+              <div className="min-w-0 text-sm leading-5">
+                <div className="flex items-center gap-1.5 font-medium" style={{ color: 'var(--tx)' }}>
+                  <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: old ? 'var(--tx-3)' : toneColor(meta.tone) }} />
+                  {old ? `Last seen: ${meta.label}` : meta.label}
+                </div>
+                <div className={old || errs.status ? 'text-base font-medium' : ''} style={{ color: old || errs.status ? 'var(--st-warning)' : 'var(--tx-3)' }}>
+                  {age == null ? 'time of reading unknown' : `${old ? 'Old: read' : 'read'} ${agoText(age)}`}
+                  {old && age != null ? `, ${stamp(readAt)}` : ''}
+                </div>
+              </div>
+            </div>
+          ) : errs.status ? (
+            <p className="text-base font-medium" style={{ color: 'var(--st-error)' }}>Could not read the Mac's status. No figure is shown.</p>
+          ) : (
+            <Skeleton height={44} className="w-56" />
+          )}
+          <div className="draw-figures text-[12.5px]" style={{ color: 'var(--tx-2)' }}>{figures.join(' · ')}</div>
+        </div>
+
+        {rowsHours == null && !errs.data && !chartPts.length ? (
+          <Skeleton height={260} />
+        ) : (
+          <BandDrawing
+            pts={chartPts}
+            from={from}
+            to={to}
+            band={band}
+            measure={measure}
+            old={old}
+            className="h-[248px] sm:h-[320px] xl:h-[400px]"
+          />
+        )}
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <Segmented label="What the line shows" options={MEASURES} value={measure} onChange={setMeasure} />
+          <p className="text-[12.5px]" style={{ color: errs.data ? 'var(--st-error)' : 'var(--tx-3)' }} aria-live="polite">
+            {errs.data ? 'Could not read the history; the line may be missing readings.'
+              : loading ? 'Loading this range…'
+                : measure === 'pct' ? `Limits are today's, ${status?.mode ?? 'longevity'} mode. Drag to measure.` : 'Drag to measure a span.'}
+          </p>
+        </div>
+
+        <div className="mt-6">
+          {newestHealth ? (
+            <>
+              <div className="draw-figures mb-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12.5px]" style={{ color: 'var(--tx-2)' }}>
+                <h2 className="text-base font-semibold" style={{ color: 'var(--tx)' }}>
+                  Health {status?.rawHealthPct != null ? `${status.rawHealthPct}%` : ''}
+                </h2>
+                <span className="flex flex-wrap items-center gap-x-4">
+                  <Key color="var(--chart-1)">True{newestHealth.raw != null ? ` ${newestHealth.raw}%` : ''}</Key>
+                  <Key color="var(--chart-3)">Apple{newestHealth.apple != null ? ` ${newestHealth.apple}%` : ''}</Key>
+                </span>
+                <span style={{ color: 'var(--tx-3)' }}>
+                  {status?.cycles != null ? `${status.cycles} cycles · ` : ''}last snapshot {day(newestHealth.t)} ·{' '}
+                  <Link to="/health" className="underline" style={{ color: 'var(--accent-dark)' }}>all of it</Link>
+                </span>
+              </div>
+              <HealthCurve pts={healthPts} show={SMALL_HEALTH} className="h-[112px]" />
+            </>
+          ) : (
+            <p className="text-sm" style={{ color: 'var(--tx-3)' }}>
+              {errs.data ? 'Could not read the health history.' : 'No health snapshot yet. One is saved after each completed band cycle.'}
+            </p>
+          )}
+        </div>
+      </Card>
+
+      {dayStats && (
+        <p className="draw-figures px-1 text-sm leading-6" style={{ color: 'var(--tx-2)' }}>
+          <b style={{ color: 'var(--tx)' }}>Last 24 hours</b> ({durText(dayStats.coveredMs)} with readings): {dayTurns} band {dayTurns === 1 ? 'cycle' : 'cycles'},
+          charge {dayStats.minPct} to {dayStats.maxPct}%, {dayStats.whOut.toFixed(0)} Wh out of the battery
+          {dayStats.maxTemp != null ? `, ${dayStats.minTemp} to ${dayStats.maxTemp} °C` : ''}.
+        </p>
+      )}
+
+      {readOnly && (
+        <p className="px-1 text-[12.5px]" style={{ color: 'var(--tx-3)' }}>
+          No direct control here, on purpose: <Link to="/settings" className="underline" style={{ color: 'var(--accent-dark)' }}>Settings</Link> can only queue a request, and the Mac decides.
+        </p>
+      )}
     </div>
   );
 }
 
-export function Overview() {
-  const { status, cycles, chartPts, usingLiveBuf, story, eta, hours, setHours, readOnly, doControl } = useData();
-
-  // 1s countdown clock, ticking only while a benchmark-break countdown is on screen.
-  const [now, setNow] = useState(() => Date.now());
-  // A schedule (off-hours) pause also carries a breakUntil epoch (the next window start)
-  // but is NOT a benchmark break - the state pill explains it, no countdown banner.
-  const breakUntilMs = status?.breakUntil != null && status.pausedBy !== 'schedule' ? status.breakUntil * 1000 : null;
-  const breakActive = breakUntilMs != null && breakUntilMs > now;
-  useEffect(() => {
-    if (!breakActive) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [breakActive]);
-
-  // Throttle banner only when the Mac genuinely runs on battery: adapter software-cut by
-  // BattCal (server-reported ground truth) or physically unplugged. batteryW alone is NOT
-  // enough: paused at full under load, the battery briefly supplements a maxed adapter.
-  const discharging = status?.batteryW != null && status.batteryW < -0.5;
-  const throttled = discharging && (status?.adapterCut === true || status?.plugged === false);
-
-  const meta = stateMeta(status);
-  const flow = flowOf(status);
-  const band = status?.band ?? DEFAULT_BAND;
-  const mode = status?.mode ?? 'longevity';
-
+function Notice({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="animate-page-enter space-y-4">
-      <PageHeader
-        title="Overview"
-        subtitle="live battery state, band cycling, and the last day at a glance"
-        right={
-          <div className="flex items-center gap-2">
-            {eta && (
-              <span className="rounded-full border px-2.5 py-1 text-[11px] tabular-nums"
-                style={{ borderColor: 'var(--card-border)', color: 'var(--tx-2)' }}
-                title="At current draw, from the battery gauge">
-                ~{eta.text} to {eta.targetPct}%
-              </span>
-            )}
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium"
-              style={{ borderColor: 'var(--card-border)', color: 'var(--tx-2)' }}
-              title={status?.updatedAt || ''}
-            >
-              <span className="h-2 w-2 rounded-full" style={{ background: toneColor(meta.tone) }} />
-              {meta.label}
-            </span>
-            {!readOnly && (
-              status?.paused ? (
-                <button
-                  type="button"
-                  onClick={() => doControl('resume', 'Resume')}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                  style={{ background: 'var(--accent)' }}
-                >
-                  <Play size={13} /> Resume cycling
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => doControl('pause', 'Pause')}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90"
-                  style={{ background: 'var(--accent)' }}
-                >
-                  <Pause size={13} /> Charge full now
-                </button>
-              )
-            )}
-          </div>
-        }
-      />
+    <Card className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm" style={{ color: 'var(--tx)' }} aria-live="polite">{children}</p>
+      {action}
+    </Card>
+  );
+}
 
-      {breakActive ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3" >
-          <div className="text-sm" style={{ color: 'var(--tx)' }} aria-live="polite">
-            <b>Benchmark break active.</b> Full speed now, calibration resumes in <span className="tabular-nums">{fmtDur(breakUntilMs! - now)}</span>. Run Geekbench.
-          </div>
-          {!readOnly && (
-            <button type="button" onClick={() => doControl('resume', 'Resume')}
-              className="rounded-lg border px-3 py-1.5 text-xs font-medium"
-              style={{ borderColor: 'var(--card-border)', color: 'var(--tx)' }}>
-              Resume calibration now
-            </button>
-          )}
-        </Card>
-      ) : throttled ? (
-        <Card className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm" style={{ color: 'var(--tx)' }} aria-live="polite">
-            <b style={{ color: 'var(--st-warning)' }}>CPU is power-throttled.</b>{' '}
-            {status?.adapterCut
-              ? 'BattCal is draining (adapter cut), so the Mac runs on battery. Benchmarks and heavy compute score low, and worse as the battery drops.'
-              : 'On battery. CPU-heavy benchmarks score lower than plugged in, and worse as the battery drops.'}
-          </div>
-          {!readOnly && (
-            <button type="button" onClick={() => doControl('break', 'Benchmark break', 30)}
-              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
-              style={{ background: 'var(--st-warning)' }}>
-              Benchmark break (30 min)
-            </button>
-          )}
-        </Card>
-      ) : null}
-
-      <RemoteCommands />
-
-      {/* KPI row */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-        <Kpi label="Battery" value={status?.pct ?? '--'} unit="%" icon={Battery}
-          sub={status?.plugged ? `plugged in (${status.adapterW}W)` : 'on battery'} />
-        <Kpi label="Power flow" icon={Zap}
-          value={status?.batteryW != null ? (status.batteryW > 0 ? '+' : '') + status.batteryW : '--'} unit="W"
-          tint={flow === 'charging' ? 'var(--st-success)' : flow === 'draining' ? 'var(--st-error)' : 'var(--accent)'}
-          tintValue={flow !== 'steady'}
-          sub={status == null ? '--' : flow === 'charging' ? 'charging' : flow === 'draining' ? (status.plugged && !status.adapterCut ? 'supplementing the adapter' : 'discharging') : status.plugged ? 'holding (not charging)' : 'on battery'} />
-        <Kpi label="Temperature" value={status?.tempC ?? '--'} unit="°C" icon={Thermometer} sub="battery pack" />
-        <Kpi label="True health" value={status?.rawHealthPct ?? '--'} unit="%" icon={HeartPulse}
-          sub={`${status?.rawMah ?? '--'} / ${status?.designMah ?? '--'} mAh`} />
-        <Kpi label="Apple health" value={status?.appleHealth ?? '--'} icon={Apple} sub="smoothed (powerd)" />
-        <Kpi label="Cycles" value={status?.cycles ?? '--'} icon={RotateCw} sub={`${cycles.length} band cycles logged`} />
-      </div>
-
-      {/* Range control + live-buffer notice */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented label="Chart range" options={RANGES} value={String(hours)} onChange={(v) => setHours(Number(v))} />
-        {!chartPts.length ? (
-          <span className="text-xs" style={{ color: 'var(--tx-3)' }}>
-            No live chart data yet. Readings appear within a few seconds; engine telemetry resumes when cycling is active.
-          </span>
-        ) : usingLiveBuf ? (
-          <span className="text-xs" style={{ color: 'var(--tx-3)' }}>
-            Live readings captured since this page opened (engine telemetry is paused; charts resume from the engine when cycling restarts).
-          </span>
-        ) : null}
-      </div>
-
-      <Suspense fallback={<ChartsSkeleton />}>
-        <OverviewCharts chartPts={chartPts} band={band} mode={mode} />
-      </Suspense>
-
-      {story && (
-        <Card>
-          <div className="mb-3">
-            <div className="text-[13px] font-semibold" style={{ color: 'var(--tx)' }}>Last 24 hours</div>
-            <div className="text-[11px]" style={{ color: 'var(--tx-3)' }}>how the cycling went while you were away</div>
-          </div>
-          <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 xl:grid-cols-7">
-            {[
-              [String(story.turnarounds), 'band cycles'],
-              [`${story.drainH}h`, 'draining'],
-              [`${story.chargeH}h`, 'charging'],
-              [`${story.idleH}h`, 'paused / idle'],
-              [`${story.dischargeWh} Wh`, 'energy discharged'],
-              [`${story.minPct ?? '--'}-${story.maxPct ?? '--'}%`, 'battery range'],
-              [`${story.minT ?? '--'}-${story.maxT ?? '--'}°C`, 'temp range'],
-            ].map(([v, l]) => (
-              <div key={l}>
-                <div className="tabular-nums text-lg font-bold" style={{ color: 'var(--tx)' }}>{v}</div>
-                <div className="text-[11px]" style={{ color: 'var(--tx-3)' }}>{l}</div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 text-[11px]" style={{ color: 'var(--tx-3)' }}>
-            Full cycle log and health trends live in <Link to="/health" className="underline" style={{ color: 'var(--accent-dark)' }}>Health</Link>.
-          </div>
-        </Card>
-      )}
-    </div>
+function NoticeButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="touch-tall min-h-9 rounded-lg border px-3 text-xs font-semibold"
+      style={{ borderColor: 'var(--card-border)', color: 'var(--tx)' }}>
+      {children}
+    </button>
   );
 }

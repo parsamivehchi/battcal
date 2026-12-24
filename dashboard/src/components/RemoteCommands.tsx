@@ -61,7 +61,7 @@ export function RemoteCommands() {
       type="button"
       disabled={busy}
       onClick={onClick}
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
+      className="touch-tall inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
       style={{
         borderColor: 'var(--card-border)',
         background: 'var(--card)',
@@ -76,8 +76,8 @@ export function RemoteCommands() {
 
   return (
     <ChartCard
-      title="Remote commands"
-      subtitle="queued to the Mac, which validates and executes within ~30 s; this list shows its acknowledgement"
+      title="Ask the Mac"
+      subtitle="Queued to the Mac, which checks each one and answers within about 30 s."
     >
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
@@ -95,7 +95,7 @@ export function RemoteCommands() {
             {rows.slice(0, 5).map((r) => (
               <li key={r.id} className="flex items-center gap-2 text-xs tabular-nums" style={{ color: 'var(--tx-2)' }}>
                 <span
-                  className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                  className="rounded-full px-2 py-0.5 text-[12.5px] font-medium"
                   style={{
                     background: `color-mix(in srgb, ${STATUS_TONE[r.status]} 14%, transparent)`,
                     color: STATUS_TONE[r.status],

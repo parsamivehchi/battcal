@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { agoText, durText, gapsIn, kindOf, mergeSeries, nearest, runsOf, spanStats, thin, toPoints } from '../src/lib/band.ts';
 import { eventKind, parseLog } from '../src/lib/log.ts';
 import { createTelemetryPager } from '../src/data/pager.ts';
+import { lineFinding, percentOf, scaleFloor } from '../src/lib/capacity.ts';
+import { weekOf } from '../src/lib/week.ts';
+import { readFileSync } from 'node:fs';
 
 const MIN = 60e3;
 const pt = (m: number, pct: number, w = 0, temp: number | null = 30) => ({ t: m * MIN, pct, w, temp, state: '' });
@@ -118,4 +121,34 @@ test('a failed read is not remembered as loaded', async () => {
   await assert.rejects(get(3));
   fail = false;
   assert.equal((await get(3)).length, 1);
+});
+
+test('the Genius Bar scale', () => {
+  assert.equal(percentOf('91%'), 91);
+  assert.equal(percentOf(''), null);
+  assert.equal(percentOf(0), null);
+  assert.equal(scaleFloor([93, null]), 75);
+  assert.equal(scaleFloor([64]), 55);
+  assert.match(lineFinding(91), /11 points above/);
+  assert.match(lineFinding(78), /2 points under/);
+  assert.match(lineFinding(null), /not been read/);
+});
+
+test('the work week', () => {
+  assert.equal(weekOf(undefined), null);
+  assert.equal(weekOf({ enabled: false })![6].to, 24);
+  const w = weekOf({ enabled: true, days: [1, 5], start: '0830', end: '1800' })!;
+  assert.deepEqual([w[0].from, w[0].to, w[1].from], [8.5, 18, null]);
+  assert.equal(weekOf({ enabled: true, days: [1] }), null);
+});
+
+// Joining pages is not part of this change: the five addresses and the catch-all stay.
+test('every address still resolves', () => {
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const nav = readFileSync(new URL('../src/nav.ts', import.meta.url), 'utf8');
+  for (const path of ['/overview', '/health', '/genius-bar', '/activity', '/settings']) {
+    assert.ok(app.includes(`path="${path}"`), path);
+    assert.ok(nav.includes(`to: '${path}'`), path);
+  }
+  assert.ok(app.includes('<Route path="*" element={<Navigate to="/overview" replace />} />'));
 });

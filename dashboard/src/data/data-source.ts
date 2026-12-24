@@ -8,6 +8,7 @@
 //     The cloud's `queue` capability is deliberately NOT a control: it enqueues an
 //     intent row the Mac polls, re-validates, and executes (or rejects) on its own.
 import type { CycleRow, Evidence, Mode, Status, TelemetryRow } from './types';
+import { createTelemetryPager } from './pager';
 
 // A queued remote intent as the /api/command route returns it.
 export interface CommandRow {
@@ -89,10 +90,11 @@ export function liveDataSource(apiBase = ''): BattcalDataSource {
 
 // Read-only mirror. `apiBase` is the cloud app's basePath (e.g. '/battcal').
 export function cloudDataSource(apiBase: string): BattcalDataSource {
+  const telemetry = createTelemetryPager((hours) => get<TelemetryRow[]>(`${apiBase}/api/telemetry?hours=${hours}`));
   return {
     readOnly: true,
     getStatus: () => get<Status>(`${apiBase}/api/status`),
-    getTelemetry: (hours) => get<TelemetryRow[]>(`${apiBase}/api/telemetry?hours=${hours}`),
+    getTelemetry: telemetry,
     getCycles: () => get<CycleRow[]>(`${apiBase}/api/cycles`),
     getLog: (lines = 120) => get<string[]>(`${apiBase}/api/log?lines=${lines}`),
     getEvidence: () => get<Evidence>(`${apiBase}/api/evidence`),
