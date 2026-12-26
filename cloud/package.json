@@ -5,6 +5,7 @@
   "description": "BattCal hosted read-only mirror - mounted at mivehchi.dev/battcal behind prsa.me SSO, reading Supabase-pushed telemetry.",
   "type": "module",
   "scripts": {
+    "guard:addresses": "next build && node scripts/address-guard.mjs",
     "dev": "next dev -p 3493",
     "build": "next build",
     "start": "next start",

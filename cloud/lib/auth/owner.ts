@@ -3,12 +3,11 @@
 // so the three layers can never disagree. Pure module (no React, no Supabase), safe to
 // import anywhere.
 //
-// Override per-deployment with OWNER_EMAILS (comma-separated). Server-only (NOT NEXT_PUBLIC) so the
-// allowlist is never inlined into a client bundle. Defaults to parsa@mivehchi.net so a missing OR
-// EMPTY env var can never lock the owner out (|| not ?? - an empty string must fall through to the
-// default, else the allowlist would be empty and gate everyone out). Compared lowercase.
+// Set with OWNER_EMAILS (comma-separated). Server-only (NOT NEXT_PUBLIC) so the allowlist is never
+// inlined into a client bundle. This repository is public, so there is no default: with the value
+// missing or empty nobody is the owner and the mirror stays closed. Compared lowercase.
 
-const RAW = process.env.OWNER_EMAILS?.trim() || "parsa@mivehchi.net";
+const RAW = process.env.OWNER_EMAILS?.trim() || "";
 
 export const OWNER_EMAILS: string[] = RAW.split(",")
   .map((e) => e.trim().toLowerCase())

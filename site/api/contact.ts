@@ -4,7 +4,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { Resend } from 'resend';
 
-const TO = process.env.CONTACT_TO || 'dev@mivehchi.net';
+// No default: this repository is public. Unset, the form answers 503 and sends nothing.
+const TO = process.env.CONTACT_TO;
 const FROM = process.env.RESEND_FROM || 'BattCalBar <onboarding@resend.dev>';
 const MIN_FILL_MS = 3000;
 
@@ -56,7 +57,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const key = process.env.RESEND_API_KEY;
-  if (!key) return res.status(503).json({ error: 'contact is not configured yet' });
+  if (!key || !TO) return res.status(503).json({ error: 'contact is not configured yet' });
 
   try {
     const resend = new Resend(key);
@@ -70,6 +71,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (error) throw new Error(error.message);
     return res.status(200).json({ ok: true });
   } catch (e) {
-    return res.status(502).json({ error: `send failed: ${e instanceof Error ? e.message : 'unknown'}` });
+    // A mail refusal can name the destination address: log it, never send it to the visitor.
+    console.error(`contact: send failed (${e instanceof Error ? e.name : 'unknown'})`);
+    return res.status(502).json({ error: 'the mail service did not accept it' });
   }
 }
