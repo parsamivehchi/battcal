@@ -70,7 +70,7 @@ test('without a destination set, the form says it is not configured and sends no
   let answer;
   const res = { status: (code) => ({ json: (body) => (answer = { code, body }) }) };
   const body = { name: 'A', email: 'a@example.com', message: 'Test message, long enough to pass.', t: Date.now() - 10000 };
-  await handler({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.2' }, body }, res);
+  await handler({ method: 'POST', headers: { 'x-forwarded-for': '192.0.2.2' }, body }, res);
   assert.equal(answer.code, 503);
   assert.equal(sent, false);
 });
