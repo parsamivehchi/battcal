@@ -67,6 +67,7 @@ const server = spawn(process.execPath, [createRequire(join(process.cwd(), ROOT, 
   stdio: 'ignore',
 });
 const failures = [];
+const statuses = [];
 try {
   const base = `http://localhost:${port}`;
   let up = false;
@@ -79,6 +80,9 @@ try {
     const res = await fetch(base + route, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
     check(`served ${route} (headers)`, [...res.headers].join('\n'));
     check(`served ${route}`, await res.text());
+    // An error page proves nothing about the page that should be there.
+    if (res.status >= 500) failures.push(`${route} answers ${res.status}, so it was not checked`);
+    statuses.push(`${route} ${res.status}`);
   }
   for (const [route, target] of Object.entries(REDIRECTS)) {
     const res = await fetch(base + route, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
@@ -90,6 +94,7 @@ try {
   server.kill();
 }
 
+console.log(`address-guard: ${statuses.join(', ')}`);
 for (const line of [...failures, ...bad]) console.error(line);
 console.log(`address-guard: ${read} files and answers read, ${bad.length} with an address`);
 process.exit(bad.length || failures.length ? 1 : 0);
