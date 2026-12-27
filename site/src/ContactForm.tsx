@@ -3,8 +3,8 @@ import { useRef, useState, type FormEvent } from 'react';
 type SendState = 'idle' | 'sending' | 'sent' | 'error';
 
 // Commercial-licensing / question form. The owner's address never appears in the page
-// or the DOM: the serverless function holds it. Bot layers: Vercel BotID classification
-// server-side, a honeypot field, and a minimum-fill-time check seeded at mount.
+// or the DOM: the serverless function holds it. The function sends nothing without a passed
+// Cloudflare Turnstile token; this page has no widget, so it is refused and points to the shared form.
 export function ContactForm() {
   const [state, setState] = useState<SendState>('idle');
   const [error, setError] = useState('');
@@ -76,7 +76,7 @@ export function ContactForm() {
       </div>
       {state === 'error' && (
         <p className="text-xs sm:col-span-2" role="alert" style={{ color: 'var(--red, #c4463d)' }}>
-          Could not send: {error}. Try again in a minute.
+          Could not send: {error}.
         </p>
       )}
       <div className="sm:col-span-2">

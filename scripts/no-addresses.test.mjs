@@ -45,18 +45,20 @@ test('no address in the built public page', () => {
 });
 
 test('the contact form never passes a mail error on to the visitor', async () => {
-  Object.assign(process.env, { RESEND_API_KEY: 're_test', CONTACT_TO: 'owner@example.com' });
+  Object.assign(process.env, { RESEND_API_KEY: 're_test', CONTACT_TO: 'owner@example.com', TURNSTILE_SECRET_KEY: 'ts_test' });
   // Resend names the account's own address in some refusals.
   const secret = 'someone' + '@' + 'gmail.com';
-  globalThis.fetch = async () =>
-    new Response(JSON.stringify({ name: 'validation_error', message: `You can only send to ${secret}` }), {
-      status: 403,
-      headers: { 'content-type': 'application/json' },
-    });
+  globalThis.fetch = async (url) =>
+    String(url).includes('siteverify')
+      ? new Response(JSON.stringify({ success: true }))
+      : new Response(JSON.stringify({ name: 'validation_error', message: `You can only send to ${secret}` }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        });
   const { default: handler } = await import('../site/api/contact.ts');
   let answer;
   const res = { status: (code) => ({ json: (body) => (answer = { code, body }) }) };
-  const body = { name: 'A', email: 'a@example.com', message: 'Test message, long enough to pass.', t: Date.now() - 10000 };
+  const body = { name: 'A', email: 'a@example.com', message: 'Test message, long enough to pass.', t: Date.now() - 10000, token: 'test-token' };
   await handler({ method: 'POST', headers: {}, body }, res);
   assert.equal(answer.code, 502);
   assert.deepEqual(addresses(JSON.stringify(answer.body)), []);
@@ -69,8 +71,32 @@ test('without a destination set, the form says it is not configured and sends no
   const { default: handler } = await import('../site/api/contact.ts?unset');
   let answer;
   const res = { status: (code) => ({ json: (body) => (answer = { code, body }) }) };
-  const body = { name: 'A', email: 'a@example.com', message: 'Test message, long enough to pass.', t: Date.now() - 10000 };
+  const body = { name: 'A', email: 'a@example.com', message: 'Test message, long enough to pass.', t: Date.now() - 10000, token: 'test-token' };
   await handler({ method: 'POST', headers: { 'x-forwarded-for': '192.0.2.2' }, body }, res);
   assert.equal(answer.code, 503);
   assert.equal(sent, false);
+});
+
+test('the contact form sends nothing until Cloudflare Turnstile has passed the visitor', async () => {
+  const body = { name: 'A', email: 'a@example.com', message: 'Test message, long enough to pass.', t: Date.now() - 10000 };
+  const cases = [
+    { name: 'no token', secret: 'ts_test', token: '', verdict: true, code: 400 },
+    { name: 'refused token', secret: 'ts_test', token: 'bad', verdict: false, code: 400 },
+    { name: 'no Turnstile secret', secret: '', token: 'test-token', verdict: true, code: 503 },
+  ];
+  for (const [i, c] of cases.entries()) {
+    Object.assign(process.env, { RESEND_API_KEY: 're_test', CONTACT_TO: 'owner@example.com', TURNSTILE_SECRET_KEY: c.secret });
+    let mails = 0;
+    globalThis.fetch = async (url) => {
+      if (String(url).includes('siteverify')) return new Response(JSON.stringify({ success: c.verdict }));
+      mails += 1;
+      return new Response(JSON.stringify({ id: 'x' }), { headers: { 'content-type': 'application/json' } });
+    };
+    const { default: handler } = await import(`../site/api/contact.ts?turnstile${i}`);
+    let answer;
+    const res = { status: (code) => ({ json: (b) => (answer = { code, b }) }) };
+    await handler({ method: 'POST', headers: { 'x-forwarded-for': `192.0.2.${10 + i}` }, body: { ...body, token: c.token } }, res);
+    assert.equal(mails, 0, `${c.name}: mail sent`);
+    assert.equal(answer.code, c.code, c.name);
+  }
 });
