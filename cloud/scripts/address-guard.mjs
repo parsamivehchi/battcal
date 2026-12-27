@@ -21,7 +21,10 @@ function addresses(raw) {
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
     .replace(/\\u0040|\\x40|%40|&commat;/gi, '@');
-  return (text.match(ADDRESS) || []).filter((a) => {
+  // React puts comment marks between {name}@{domain}, and inline tags can split one the same way.
+  // Both readings are searched: stripping alone could swallow one inside minified code.
+  const joined = text.replace(/<!--[^<>]{0,40}-->|<\/?(?:span|b|i|em|strong|wbr)\b[^<>]{0,200}>/g, '');
+  return [...(text.match(ADDRESS) || []), ...(joined.match(ADDRESS) || [])].filter((a) => {
     const domain = a.split('@')[1].toLowerCase();
     if (/^(\d|(.*\.)?example\.(com|org|net)$)/.test(domain)) return false;
     if (/\.(png|jpe?g|svg|webp|avif|js|mjs|css|woff2?)$/.test(domain)) return false;
@@ -66,6 +69,8 @@ const server = spawn(process.execPath, [createRequire(join(process.cwd(), ROOT, 
   cwd: ROOT,
   stdio: 'ignore',
 });
+// Ask as a browser does, so that private pages answer with their real redirects and sign-in cards.
+const BROWSER = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
 const failures = [];
 const statuses = [];
 try {
@@ -77,7 +82,7 @@ try {
   }
   if (!up) throw new Error('the built server did not start');
   for (const route of ROUTES) {
-    const res = await fetch(base + route, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
+    const res = await fetch(base + route, { redirect: 'manual', headers: BROWSER, signal: AbortSignal.timeout(20000) });
     check(`served ${route} (headers)`, [...res.headers].join('\n'));
     check(`served ${route}`, await res.text());
     // An error page proves nothing about the page that should be there.
@@ -85,7 +90,7 @@ try {
     statuses.push(`${route} ${res.status}`);
   }
   for (const [route, target] of Object.entries(REDIRECTS)) {
-    const res = await fetch(base + route, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
+    const res = await fetch(base + route, { redirect: 'manual', headers: BROWSER, signal: AbortSignal.timeout(20000) });
     if (res.status !== 307 || res.headers.get('location') !== target) {
       failures.push(`${route} answers ${res.status} and does not lead to ${target}`);
     }
