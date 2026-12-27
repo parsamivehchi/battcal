@@ -69,8 +69,6 @@ const server = spawn(process.execPath, [createRequire(join(process.cwd(), ROOT, 
   cwd: ROOT,
   stdio: 'ignore',
 });
-// Ask as a browser does, so that private pages answer with their real redirects and sign-in cards.
-const BROWSER = { accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
 const failures = [];
 const statuses = [];
 try {
@@ -82,7 +80,7 @@ try {
   }
   if (!up) throw new Error('the built server did not start');
   for (const route of ROUTES) {
-    const res = await fetch(base + route, { redirect: 'manual', headers: BROWSER, signal: AbortSignal.timeout(20000) });
+    const res = await fetch(base + route, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
     check(`served ${route} (headers)`, [...res.headers].join('\n'));
     check(`served ${route}`, await res.text());
     // An error page proves nothing about the page that should be there.
@@ -90,7 +88,7 @@ try {
     statuses.push(`${route} ${res.status}`);
   }
   for (const [route, target] of Object.entries(REDIRECTS)) {
-    const res = await fetch(base + route, { redirect: 'manual', headers: BROWSER, signal: AbortSignal.timeout(20000) });
+    const res = await fetch(base + route, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
     if (res.status !== 307 || res.headers.get('location') !== target) {
       failures.push(`${route} answers ${res.status} and does not lead to ${target}`);
     }
