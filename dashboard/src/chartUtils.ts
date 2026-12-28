@@ -25,6 +25,17 @@ export function fmtTimeTick(t: number, spanMs: number): string {
   return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
+// Labels for the ticks that are drawn. Where two would read the same (noon on two days),
+// the times carry their weekday.
+export function tickLabels(ticks: number[], spanMs: number): string[] {
+  const plain = ticks.map((t) => fmtTimeTick(t, spanMs));
+  if (spanMs > 48 * 3600e3 || new Set(plain).size === plain.length) return plain;
+  return ticks.map((t, i) => {
+    const d = new Date(t);
+    return d.getHours() === 0 && d.getMinutes() === 0 ? plain[i] : `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${plain[i]}`;
+  });
+}
+
 export interface Scale { domain: [number, number]; ticks: number[] }
 
 // Domain padded outward to multiples of `step`, ticks at every step (deduped by construction).

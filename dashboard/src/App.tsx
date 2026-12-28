@@ -9,6 +9,8 @@ import { DataProvider, useData } from './data/data-context';
 import type { BattcalDataSource } from './data/data-source';
 import type { ExternalNavItem } from './nav';
 import { stateMeta, toneColor } from './lib/derive';
+import { agoText, OLD_AFTER_MS } from './lib/band';
+import { useNow } from './components/draw/bits';
 import { Overview } from './views/Overview';
 import { Health } from './views/Health';
 import { GeniusBar } from './views/GeniusBar';
@@ -20,21 +22,28 @@ import { Settings } from './views/Settings';
 function SidebarStatus() {
   const { status, errs } = useData();
   const meta = stateMeta(status);
+  const now = useNow();
+  const readAt = status?.updatedAt ? new Date(status.updatedAt).getTime() : NaN;
+  const age = Number.isFinite(readAt) ? Math.max(0, now - readAt) : null;
+  const old = age != null && age > OLD_AFTER_MS;
   if (errs.status && !status) {
     return (
       <div className="text-[11px]" style={{ color: 'var(--st-error)' }}>Engine API unreachable</div>
     );
   }
+  if (!status) return <div className="text-[12.5px]" style={{ color: 'var(--tx-3)' }}>Reading…</div>;
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--tx-2)' }}>
-        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: toneColor(meta.tone) }} />
+        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: old ? 'var(--tx-3)' : toneColor(meta.tone) }} />
         <span className="truncate" title={meta.label}>{meta.label}</span>
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="tabular-nums text-lg font-bold" style={{ color: 'var(--tx)' }}>{status?.pct ?? '--'}%</span>
-        <span className="tabular-nums text-[11px]" style={{ color: 'var(--tx-3)' }}>
-          {status?.batteryW != null ? `${status.batteryW > 0 ? '+' : ''}${status.batteryW} W` : ''}
+        <span className="draw-figures text-lg font-semibold" style={{ color: old ? 'var(--tx-3)' : 'var(--tx)' }}>
+          {status.pct != null && status.pct > 0 ? `${status.pct}%` : 'not read'}
+        </span>
+        <span className="draw-figures text-[12.5px]" style={{ color: old ? 'var(--st-warning)' : 'var(--tx-3)' }}>
+          {age == null ? '' : old ? `old: ${agoText(age)}` : agoText(age)}
         </span>
       </div>
     </div>
@@ -56,7 +65,7 @@ function GlobalNotices() {
       {(errs.status || errs.data) && (
         <div role="alert" className="mb-3 rounded-lg border px-3 py-2 text-xs"
           style={{ borderColor: 'var(--st-error)', color: 'var(--st-error)', background: 'color-mix(in srgb, var(--st-error) 7%, transparent)' }}>
-          Cannot reach the BattCal data API: {errs.status || errs.data}
+          Could not read from BattCal just now. {status ? 'What you see is the last reading.' : 'The Mac’s status has not been read yet.'} ({errs.status || errs.data})
         </div>
       )}
       {status?.namespaceConflict && (

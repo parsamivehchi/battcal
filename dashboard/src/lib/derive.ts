@@ -43,7 +43,8 @@ export interface StateMeta { label: string; tone: 'good' | 'warn' | 'muted' | 'i
 export function stateMeta(s: Status | null): StateMeta {
   // Paused / stopped come straight from state; the cycling states are driven by the real
   // power flow so an activity hold (state "drain" but charging) reads correctly.
-  if (!s || s.state === 'stopped') return { label: 'Engine off - normal charging', tone: 'muted' };
+  if (!s) return { label: 'Status not read', tone: 'muted' };
+  if (s.state === 'stopped') return { label: 'Engine off - normal charging', tone: 'muted' };
   // The work schedule's off-hours pause is normal charging with a known resume time.
   if (s.paused && s.pausedBy === 'schedule') {
     return {
@@ -57,7 +58,7 @@ export function stateMeta(s: Status | null): StateMeta {
     case 'draining': return { label: `Draining to ${s.band.low}%`, tone: 'warn' };
     default: return s.state === 'hold'
       ? { label: 'Holding at full (calibration)', tone: 'good' }
-      : { label: `Holding at ${s.pct ?? 0}%`, tone: 'good' };
+      : { label: s.pct != null ? `Holding at ${s.pct}%` : 'Holding', tone: 'good' };
   }
 }
 
@@ -87,12 +88,4 @@ export const fmtDur = (ms: number): string => {
 export function csvDateMs(d: unknown): number {
   const iso = String(d).replace(' ', 'T');
   return new Date(/T\d{2}:\d{2}$/.test(iso) ? iso + ':00' : iso).getTime();
-}
-
-// Color class for an engine log line.
-export function eventTone(line: string): string {
-  if (/DRAIN|drain/.test(line)) return 'var(--st-warning)';
-  if (/CHARGE|charged|charge/.test(line)) return 'var(--st-success)';
-  if (/PAUSED|RESUMED|mode|started/.test(line)) return 'var(--st-info)';
-  return 'var(--tx-2)';
 }

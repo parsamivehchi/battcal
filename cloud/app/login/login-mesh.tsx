@@ -24,7 +24,8 @@
 // Reduced motion is a REAL branch, not a CSS override: no loop runs, one still drawing is made per
 // resize or theme change. It is REACTIVE to the OS setting being changed mid-session.
 //
-// A sign-in control opts in to raising the tide with the data-prsa-tide attribute.
+// A sign-in control opts in to raising the tide with the data-prsa-tide attribute, and the tide
+// stays up while something on the page carries data-prsa-busy (the sign-in being checked).
 import { useEffect, useRef } from "react";
 
 /** Height between two neighbouring contour lines, in field units (the field spans about -1.5 to 1.5). */
@@ -299,11 +300,11 @@ export function LoginMesh() {
       ctx.fill();
 
       // Three weights that read apart at a glance: contour, index contour, shoreline.
-      stroke(thin, contour, 0.24, 0.8);
-      stroke(index, contour, 0.5, 1.5);
-      stroke(wetThin, accent, 0.4, 0.8);
-      stroke(wetIndex, accent, 0.66, 1.5);
-      stroke(waterline, shore, 0.95, 2.4);
+      stroke(thin, contour, 0.2, 0.8);
+      stroke(index, contour, 0.38, 1.3);
+      stroke(wetThin, accent, 0.34, 0.8);
+      stroke(wetIndex, accent, 0.54, 1.3);
+      stroke(waterline, shore, 0.86, 2.1);
     }
 
     let raf = 0;
@@ -357,7 +358,9 @@ export function LoginMesh() {
     // element never says goodbye.
     function tideWanted() {
       return !!document.querySelector(
-        canHover ? `${TIDE_CONTROL}:hover, ${TIDE_CONTROL}:focus-visible` : `${TIDE_CONTROL}:focus-visible`,
+        canHover
+          ? `${TIDE_CONTROL}:hover, ${TIDE_CONTROL}:focus-visible, [data-prsa-busy]`
+          : `${TIDE_CONTROL}:focus-visible, [data-prsa-busy]`,
       );
     }
 
@@ -444,7 +447,7 @@ export function LoginMesh() {
       mouse.over = false;
       startLoop();
     };
-    const onFocus = (e: FocusEvent) => {
+    const onFocus = (e: Event) => {
       if (e.target instanceof Element && e.target.closest(TIDE_CONTROL)) wake();
     };
 
@@ -470,6 +473,8 @@ export function LoginMesh() {
     window.addEventListener("pointermove", onMouse, { passive: true });
     window.addEventListener("focusin", onFocus);
     window.addEventListener("focusout", onFocus);
+    // A press on a sign-in control starts the drawing again, so the tide can follow it on touch.
+    window.addEventListener("click", onFocus);
     document.documentElement.addEventListener("pointerleave", onPageLeave);
     startLoop();
 
@@ -482,6 +487,7 @@ export function LoginMesh() {
       window.removeEventListener("pointermove", onMouse);
       window.removeEventListener("focusin", onFocus);
       window.removeEventListener("focusout", onFocus);
+      window.removeEventListener("click", onFocus);
       document.documentElement.removeEventListener("pointerleave", onPageLeave);
     };
   }, []);

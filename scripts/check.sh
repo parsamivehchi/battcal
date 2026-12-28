@@ -25,6 +25,9 @@ else
   fail "dashboard/node_modules missing (cd dashboard && npm install)"
 fi
 
+# (c1) tests of the drawing arithmetic, the log parser and the cloud history pager.
+if (cd "$REPO/dashboard" && node --test test/*.test.ts >/dev/null 2>&1); then pass "node --test dashboard"; else fail "node --test dashboard"; fi
+
 # (c2) cloud mirror typecheck (skipped when its deps are absent; the Vercel build is the
 # authoritative gate for the hosted app, this catches type breaks before push).
 if [ -d "$REPO/node_modules/next" ] && [ -f "$REPO/cloud/next-env.d.ts" ]; then
