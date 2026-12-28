@@ -67,4 +67,11 @@ else
   pass "/api/status not reachable (server not running) - skipping live smoke"
 fi
 
+# (f) public repository: no email address in tracked files, in the built page or in form answers.
+if [ -d "$REPO/node_modules/vite" ]; then
+  if node --test "$REPO/scripts/no-addresses.test.mjs" >/dev/null 2>&1; then pass "no email address anywhere public"; else fail "no email address anywhere public (node --test scripts/no-addresses.test.mjs)"; fi
+else
+  pass "site deps not present - skipping address test"
+fi
+
 exit "$FAILED"

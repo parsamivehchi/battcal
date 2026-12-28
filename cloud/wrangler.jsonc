@@ -29,10 +29,12 @@
   // Non-secret configuration only. Before any route attach this worker needs (wrangler secret
   // put, once per name): SESSION_SECRET, PRSA_OIDC_CLIENT_SECRET, BATTCAL_SUPABASE_URL,
   // BATTCAL_SUPABASE_SERVICE_KEY. None of the four are provisioned by this deploy.
+  // OWNER_EMAILS is not in this public file. It is a variable set on the Worker itself (dashboard,
+  // Settings, Variables), and keep_vars stops a deploy from removing it. Without it nobody can sign in.
+  "keep_vars": true,
   "vars": {
     "PRSA_OIDC_ISSUER": "https://prsa.me",
     "PRSA_OIDC_CLIENT_ID": "battcal",
-    "PRSA_OIDC_REDIRECT_URI": "https://mivehchi.dev/battcal/auth/callback",
-    "OWNER_EMAILS": "parsa@mivehchi.net"
+    "PRSA_OIDC_REDIRECT_URI": "https://mivehchi.dev/battcal/auth/callback"
   }
 }
