@@ -17,6 +17,11 @@ Verbatim from the previous CLAUDE.md. NOTE: the Vercel-era hosting facts below (
   mode 600, NEVER committed): status 30 s, telemetry 60 s incremental (cursor file
   `~/.battcal/cloud-cursor`), cycles/log/evidence 5 min, 30 d telemetry purge.
   Absent config = no-op, so OSS installs are unaffected.
+- Optional D1 path (config switch, default remains Supabase): `cloud-data/` is a
+  Worker bound to D1 `prsa-data` as `DATA_DB`, authenticated with bearer secret
+  `BATTCAL_API_TOKEN`. Mac `cloud.json` sets `"backend":"d1"` plus Worker `url` and
+  `apiToken`. The hosted mirror sets `BATTCAL_DATA_BACKEND=d1`,
+  `BATTCAL_DATA_API_URL`, and `BATTCAL_API_TOKEN`. Unset flags keep the Supabase path.
 - The mirror has NO direct controls: `cloudDataSource` has no control methods and
   `cloud/` ships no control routes. Direct controls exist only on the Mac
   (battcal.localhost + menu bar). The one write surface is the remote command QUEUE:

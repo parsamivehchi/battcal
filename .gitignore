@@ -26,3 +26,9 @@ site/dist/
 # cloud (Cloudflare Worker build output)
 cloud/.open-next/
 cloud/.wrangler/
+
+# D1 data Worker local state
+cloud-data/node_modules/
+cloud-data/.wrangler/
+cloud-data/.dev.vars
+cloud-data/.dev.vars.*

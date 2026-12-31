@@ -4,7 +4,7 @@
 // the recent rows so the UI can show pending -> acknowledged state. Both are owner-gated on
 // top of the platform's SSO proxy, same two-layer posture as the read routes.
 import { NextResponse } from 'next/server';
-import { supabaseAdmin, supabaseEnabled, T } from '@/lib/supabase';
+import { dataEnabled, dataUnconfiguredError, insertCommand, listRecentCommands } from '@/lib/data';
 import { requireOwner, unauthorized } from '@/lib/auth/guard';
 
 export const runtime = 'nodejs';
@@ -32,24 +32,26 @@ function normalize(body: unknown): { command: string; arg: string | null } | nul
 
 export async function POST(request: Request) {
   if (!(await requireOwner()).ok) return unauthorized();
-  if (!supabaseEnabled) return NextResponse.json({ error: 'supabase not configured' }, { status: 503 });
+  if (!dataEnabled()) return NextResponse.json({ error: dataUnconfiguredError() }, { status: 503 });
   let body: unknown;
   try { body = await request.json(); } catch { body = null; }
   const cmd = normalize(body);
   if (!cmd) return NextResponse.json({ error: 'invalid command' }, { status: 400 });
-  const { data, error } = await supabaseAdmin().from(T.commands).insert(cmd).select('id,created_at,command,arg,status').single();
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data, { status: 201 });
+  try {
+    const data = await insertCommand(cmd);
+    return NextResponse.json(data, { status: 201 });
+  } catch (e) {
+    return NextResponse.json({ error: String((e as Error)?.message || e) }, { status: 500 });
+  }
 }
 
 export async function GET() {
   if (!(await requireOwner()).ok) return unauthorized();
-  if (!supabaseEnabled) return NextResponse.json({ error: 'supabase not configured' }, { status: 503 });
-  const { data, error } = await supabaseAdmin()
-    .from(T.commands)
-    .select('id,created_at,command,arg,status,executed_at,result')
-    .order('id', { ascending: false })
-    .limit(10);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json(data ?? []);
+  if (!dataEnabled()) return NextResponse.json({ error: dataUnconfiguredError() }, { status: 503 });
+  try {
+    const data = await listRecentCommands(10);
+    return NextResponse.json(data ?? []);
+  } catch (e) {
+    return NextResponse.json({ error: String((e as Error)?.message || e) }, { status: 500 });
+  }
 }

@@ -536,21 +536,45 @@ const doStart = () => {
 };
 
 // ---- Cloud sync (optional, outbound-only) --------------------------------------------------
-// Pushes read-only snapshots to Supabase so the hosted mirror (mivehchi.dev/battcal) can render
-// them. Gated on ~/.battcal/cloud.json ({ "url": "https://<ref>.supabase.co", "serviceRoleKey":
-// "..." }); absent = every tick is a no-op, so OSS installs and the local flow are unaffected.
-// All traffic is Mac-INITIATED (the server keeps its 127.0.0.1 bind; nothing inbound is added)
-// and every tick is caught: a cloud failure can never touch charging state or the local API.
-// The command queue below is the one inbound-DATA path: the mirror inserts whitelisted intent
-// rows, and this side polls, re-validates them against its own whitelist, and executes.
+// Pushes read-only snapshots so the hosted mirror (mivehchi.dev/battcal) can render them.
+// Gated on ~/.battcal/cloud.json. Default (no "backend", or "backend":"supabase") is the
+// current Supabase path: { "url": "https://<ref>.supabase.co", "serviceRoleKey": "..." }.
+// Set "backend":"d1" plus url (Worker origin) and apiToken to use the D1 Worker API instead.
+// Absent/incomplete config = every tick is a no-op, so OSS installs and the local flow are
+// unaffected. All traffic is Mac-INITIATED (the server keeps its 127.0.0.1 bind; nothing
+// inbound is added) and every tick is caught: a cloud failure can never touch charging
+// state or the local API. The command queue below is the one inbound-DATA path: the mirror
+// inserts whitelisted intent rows, and this side polls, re-validates them against its own
+// whitelist, and executes.
 const CLOUD_CONFIG = join(HOME, '.battcal', 'cloud.json');
 const CLOUD_CURSOR = join(HOME, '.battcal', 'cloud-cursor');
+const DOC_NAME = {
+  battcal_status: 'status',
+  battcal_cycles: 'cycles',
+  battcal_log: 'log',
+  battcal_evidence: 'evidence',
+};
 function cloudConfig() {
   try {
     const c = JSON.parse(readFileSync(CLOUD_CONFIG, 'utf8'));
-    return c && c.url && c.serviceRoleKey ? c : null;
+    if (!c || !c.url) return null;
+    if (c.backend === 'd1') return c.apiToken ? { backend: 'd1', url: String(c.url).replace(/\/+$/, ''), apiToken: c.apiToken } : null;
+    return c.serviceRoleKey ? { backend: 'supabase', url: c.url, serviceRoleKey: c.serviceRoleKey } : null;
   } catch { return null; }
 }
+// D1 stores UTC ISO text without a timezone suffix. Parse those as UTC so command expiry
+// is not shifted by the Mac's local zone.
+function cloudTimeMs(value) {
+  const s = String(value || '').trim();
+  if (!s) return NaN;
+  if (/Z$/i.test(s) || /[+-]\d{2}:\d{2}$/.test(s)) return new Date(s).getTime();
+  const iso = /^\d{4}-\d{2}-\d{2} /.test(s) ? s.replace(' ', 'T') : s;
+  return new Date(`${iso}Z`).getTime();
+}
+const cloudStamp = (cfg) => {
+  const iso = new Date().toISOString();
+  return cfg.backend === 'd1' ? iso.replace(/Z$/, '') : iso;
+};
 async function cloudWrite(cfg, pathq, body) {
   const res = await fetch(`${cfg.url}/rest/v1/${pathq}`, {
     method: 'POST',
@@ -564,8 +588,29 @@ async function cloudWrite(cfg, pathq, body) {
   });
   if (!res.ok) throw new Error(`${pathq.split('?')[0]}: HTTP ${res.status}`);
 }
-const cloudDoc = (cfg, table, payload) =>
-  cloudWrite(cfg, `${table}?on_conflict=id`, { id: 1, payload, updated_at: new Date().toISOString() });
+async function d1Fetch(cfg, method, path, body) {
+  const res = await fetch(`${cfg.url}${path}`, {
+    method,
+    headers: {
+      authorization: `Bearer ${cfg.apiToken}`,
+      ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${path.split('?')[0]}: HTTP ${res.status}`);
+  if (res.status === 204) return null;
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+async function cloudDoc(cfg, table, payload) {
+  if (cfg.backend === 'd1') {
+    const name = DOC_NAME[table];
+    if (!name) throw new Error(`unknown doc table ${table}`);
+    await d1Fetch(cfg, 'PUT', `/v1/docs/${name}`, { payload, updated_at: cloudStamp(cfg) });
+    return;
+  }
+  await cloudWrite(cfg, `${table}?on_conflict=id`, { id: 1, payload, updated_at: cloudStamp(cfg) });
+}
 
 // Throttled error reporting: one line per 10 minutes, not one per failed tick.
 let cloudErrAt = 0;
@@ -582,7 +627,7 @@ async function pushTelemetry(cfg) {
   const rows = readCsv(TELEMETRY).filter((r) => r.ts && (!cursor || r.ts > cursor)).slice(0, 500);
   if (!rows.length) return;
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
-  await cloudWrite(cfg, 'battcal_telemetry?on_conflict=ts', rows.map((r) => ({
+  const payload = rows.map((r) => ({
     ts: r.ts,
     state: r.state ?? null,
     pct: num(r.pct),
@@ -594,7 +639,9 @@ async function pushTelemetry(cfg) {
     battery_w: num(r.battery_W),
     adapter_w: num(r.adapter_W),
     temp_c: num(r.temp_C),
-  })));
+  }));
+  if (cfg.backend === 'd1') await d1Fetch(cfg, 'PUT', '/v1/telemetry', payload);
+  else await cloudWrite(cfg, 'battcal_telemetry?on_conflict=ts', payload);
   writeFileSync(CLOUD_CURSOR, rows[rows.length - 1].ts);
 }
 
@@ -602,8 +649,12 @@ let cloudLastPurge = 0;
 async function purgeOldTelemetry(cfg) {
   if (Date.now() - cloudLastPurge < 24 * 3600e3) return;
   cloudLastPurge = Date.now();
-  const cutoff = new Date(Date.now() - 30 * 86400e3).toISOString();
-  await fetch(`${cfg.url}/rest/v1/battcal_telemetry?ts=lt.${encodeURIComponent(cutoff)}`, {
+  const cutoffIso = new Date(Date.now() - 30 * 86400e3).toISOString();
+  if (cfg.backend === 'd1') {
+    await d1Fetch(cfg, 'DELETE', `/v1/telemetry?before=${encodeURIComponent(cutoffIso.replace(/Z$/, ''))}`);
+    return;
+  }
+  await fetch(`${cfg.url}/rest/v1/battcal_telemetry?ts=lt.${encodeURIComponent(cutoffIso)}`, {
     method: 'DELETE',
     headers: { apikey: cfg.serviceRoleKey, authorization: `Bearer ${cfg.serviceRoleKey}` },
   });
@@ -648,20 +699,25 @@ function checkCommand(row) {
 }
 
 async function pollCommands(cfg) {
-  const pending = await cloudRest(cfg, 'GET', 'battcal_commands?status=eq.pending&order=id.asc&limit=5');
+  const pending = cfg.backend === 'd1'
+    ? await d1Fetch(cfg, 'GET', '/v1/commands?status=pending&order=id.asc&limit=5')
+    : await cloudRest(cfg, 'GET', 'battcal_commands?status=eq.pending&order=id.asc&limit=5');
   if (!Array.isArray(pending) || !pending.length) return;
   let acted = false;
   for (const row of pending) {
-    const stale = Date.now() - new Date(row.created_at).getTime() > COMMAND_MAX_AGE_MS;
+    const createdMs = cfg.backend === 'd1' ? cloudTimeMs(row.created_at) : new Date(row.created_at).getTime();
+    const stale = Date.now() - createdMs > COMMAND_MAX_AGE_MS;
     const v = stale ? { reject: 'expired unexecuted' } : checkCommand(row);
     const patch = {
       status: stale ? 'expired' : v.reject ? 'rejected' : 'done',
-      executed_at: new Date().toISOString(),
+      executed_at: cloudStamp(cfg),
       result: v.reject || v.result,
     };
     // Compare-and-set on status=pending: zero rows back means another writer already
     // settled this row (e.g. an overlapping tick after a slow request) - skip it.
-    const won = await cloudRest(cfg, 'PATCH', `battcal_commands?id=eq.${Number(row.id)}&status=eq.pending`, patch);
+    const won = cfg.backend === 'd1'
+      ? await d1Fetch(cfg, 'PATCH', `/v1/commands/${Number(row.id)}`, patch)
+      : await cloudRest(cfg, 'PATCH', `battcal_commands?id=eq.${Number(row.id)}&status=eq.pending`, patch);
     if (!Array.isArray(won) || !won.length || v.reject || stale) continue;
     v.run();
     console.log(`cloud command #${row.id}: ${v.result}`);

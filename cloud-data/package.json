@@ -1,0 +1,15 @@
+{
+  "name": "battcal-data",
+  "private": true,
+  "version": "0.1.0",
+  "description": "BattCal D1 data API Worker. Bound to prsa-data as DATA_DB.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check src/index.js && node --check src/time.js && node --check src/auth.js",
+    "dry-run": "wrangler versions upload --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

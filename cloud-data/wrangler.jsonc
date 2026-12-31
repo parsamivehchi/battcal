@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "battcal-data",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-06",
+  // Bearer-authenticated JSON API for the Mac pusher and the hosted dashboard.
+  // No static assets. workers.dev stays on so the owner has a URL before attaching a route.
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true,
+    "traces": { "enabled": true }
+  },
+  "d1_databases": [
+    {
+      "binding": "DATA_DB",
+      "database_name": "prsa-data",
+      "database_id": "14b96755-3ea5-4f37-ae6c-1d04d372c7fa"
+    }
+  ]
+  // Secret (wrangler secret put, never committed): BATTCAL_API_TOKEN
+  // Do not declare secrets.required here: the first versions upload would fail until
+  // that secret already exists on the Worker. The handler fails closed if it is missing.
+}

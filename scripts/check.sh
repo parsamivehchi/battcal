@@ -16,6 +16,12 @@ done
 # (b) server syntax
 if node --check "$REPO/server/server.mjs" >/dev/null 2>&1; then pass "node --check server/server.mjs"; else fail "node --check server/server.mjs"; fi
 
+# (b2) D1 data Worker syntax + unit tests (no network, no credentials).
+if [ -f "$REPO/cloud-data/src/index.js" ]; then
+  if node --check "$REPO/cloud-data/src/index.js" >/dev/null 2>&1; then pass "node --check cloud-data/src/index.js"; else fail "node --check cloud-data/src/index.js"; fi
+  if node --test "$REPO/cloud-data/test/"*.test.mjs >/dev/null 2>&1; then pass "cloud-data worker unit tests"; else fail "cloud-data worker unit tests"; fi
+fi
+
 # (c) dashboard typecheck (skipped with a FAIL if its deps are missing). npm workspaces
 # HOIST deps to the repo root, so dashboard/node_modules legitimately does not exist in a
 # workspace install; key on the resolvable compiler, not the per-workspace directory.

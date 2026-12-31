@@ -3,7 +3,8 @@
 //   - liveDataSource(): the local server on :4437 (relative /api/*). Controls enabled;
 //     every write carries the x-battcal header the server requires (CSRF guard).
 //   - cloudDataSource(): the hosted read-only twin. Reads go to the Next app's own
-//     /api routes (Supabase-backed). Control methods are ABSENT from the object -
+//     /api routes (Supabase-backed by default; D1 Worker when the host sets
+//     BATTCAL_DATA_BACKEND=d1). Control methods are ABSENT from the object -
 //     the cloud app ships no direct control routes, which is the real enforcement.
 //     The cloud's `queue` capability is deliberately NOT a control: it enqueues an
 //     intent row the Mac polls, re-validates, and executes (or rejects) on its own.
