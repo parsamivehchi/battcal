@@ -27,3 +27,29 @@ targets:
         ENABLE_HARDENED_RUNTIME: NO
         ENABLE_APP_SANDBOX: NO
         COMBINE_HIDPI_IMAGES: YES
+        ENABLE_TESTABILITY: YES
+  BattCalBarTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [BattCalBarTests]
+    dependencies:
+      - target: BattCalBar
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.parsa.battcalbarTests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.10"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/BattCalBar.app/Contents/MacOS/BattCalBar"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  BattCalBar:
+    build:
+      targets:
+        BattCalBar: all
+        BattCalBarTests: [test]
+    test:
+      gatherCoverageData: false
+      targets:
+        - BattCalBarTests
