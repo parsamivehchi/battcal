@@ -20,7 +20,7 @@
     "authChain": [
       {
         "route": "/battcal/auth/start",
-        "authorize": "https://prsa.me/oauth/authorize",
+        "authorize": "${OIDC_ISSUER}/oauth/authorize",
         "clientId": "battcal",
         "redirectUri": "https://mivehchi.dev/battcal/auth/callback"
       }

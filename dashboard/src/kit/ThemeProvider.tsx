@@ -3,9 +3,8 @@
 // cookie. An absent stored preference resolves via prefers-color-scheme (SYSTEM
 // default); an explicit stored choice always wins, including an explicit 'system'
 // choice, which keeps following the OS scheme live. Persisted to localStorage
-// 'pm-theme' - the SAME key the generated login card writes (external-fleet lineage;
-// prsa.me's sync-rp-login.mjs substitutes 'pm-theme' for out-of-monorepo apps like this
-// one), so a theme picked at sign-in carries straight into the app. Was 'battcal-theme'
+// 'pm-theme' - the SAME key the generated login card writes, so a theme picked at
+// sign-in carries straight into the app. Was 'battcal-theme'
 // until 2026-09-02, which silently dropped every sign-in theme choice (fleet audit
 // 2026-09-02, finding battcal-repo-1) - keep this key in lockstep with
 // cloud/app/layout.tsx's themeInit script and dashboard/src/main.tsx's no-flash init.

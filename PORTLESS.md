@@ -37,9 +37,8 @@ Add the portless hostname to `allowedDevOrigins` in each Next app's config, e.g.
 
 ```js
 // next.config.js
-module.exports = { allowedDevOrigins: ["squared.localhost", "*.squared.localhost"] };
+module.exports = { allowedDevOrigins: ["battcal.localhost", "*.battcal.localhost"] };
 ```
 
-Vite apps that hardcode `http://localhost:PORT` proxy targets (dev-workspace-dashboard
--> 8010, heatmapfinance -> host.docker.internal) should point those at the new
+Vite apps that hardcode `http://localhost:PORT` proxy targets should point those at the new
 `.localhost` names with `changeOrigin: true` to avoid the 508 loop portless warns on.

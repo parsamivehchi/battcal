@@ -74,4 +74,11 @@ else
   pass "site deps not present - skipping address test"
 fi
 
+# (g) public repository: no commercial side-venture name or domain in tracked files or built output.
+if [ -d "$REPO/node_modules/vite" ]; then
+  if node --test "$REPO/scripts/no-ventures.test.mjs" >/dev/null 2>&1; then pass "no venture name or domain anywhere public"; else fail "no venture name or domain anywhere public (node --test scripts/no-ventures.test.mjs)"; fi
+else
+  pass "site deps not present - skipping venture test"
+fi
+
 exit "$FAILED"

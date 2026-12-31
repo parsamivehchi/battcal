@@ -1,4 +1,4 @@
-// Owner-only sign-in gate. Identity is delegated to the prsa.me OIDC provider: one button starts the
+// Owner-only sign-in gate. Identity is delegated to the configured OIDC provider: one button starts the
 // OAuth 2.1 authorization-code + PKCE flow, and /auth/callback verifies the id_token and mints the
 // local session.
 //

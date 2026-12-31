@@ -22,7 +22,7 @@ export const metadata = {
 // dark themes). Keep this in lockstep with ThemeProvider.tsx's resolveMode/readStoredMode.
 //
 // 'pm-theme' is the SAME key the generated login card (cloud/app/login/login-card.tsx,
-// THEME_KEY - external-fleet lineage, substituted by prsa.me's sync-rp-login.mjs) reads and
+// THEME_KEY) reads and
 // writes. Was 'battcal-theme' until 2026-09-02: a theme chosen at sign-in wrote 'pm-theme' while
 // this script and ThemeProvider both read 'battcal-theme', so the choice never carried past the
 // login page (fleet audit 2026-09-02, finding battcal-repo-1). Never let this drift from the key

@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
+import { ventureHits } from '../../scripts/venture-patterns.mjs';
 
 const ROOT = process.env.GUARD_ROOT || '.';
 const allowed = () => false;
@@ -38,6 +39,7 @@ function check(where, text) {
   read += 1;
   // The address itself is not printed: a test log must not become one more place that holds it.
   for (const a of new Set(addresses(text))) bad.push(`${where}: an address at @${a.split('@')[1]}`);
+  for (const p of ventureHits(text)) bad.push(`${where}: matched venture pattern /${p}/`);
 }
 
 function walk(dir, keep) {

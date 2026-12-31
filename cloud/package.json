@@ -2,7 +2,7 @@
   "name": "battcal-cloud",
   "private": true,
   "version": "0.1.0",
-  "description": "BattCal hosted read-only mirror - mounted at mivehchi.dev/battcal behind prsa.me SSO, reading Supabase-pushed telemetry.",
+  "description": "BattCal hosted read-only mirror - mounted at mivehchi.dev/battcal behind owner OIDC SSO, reading Supabase-pushed telemetry.",
   "type": "module",
   "scripts": {
     "guard:addresses": "next build && node scripts/address-guard.mjs",
