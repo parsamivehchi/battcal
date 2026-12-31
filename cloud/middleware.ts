@@ -8,7 +8,7 @@
 // value trips a known "edge" vs "experimental-edge" enum mismatch between Next and the adapter.
 // First of the auth
 // layers: gate every non-public route on a valid owner-session cookie. Identity and MFA are
-// delegated to prsa.me (the OIDC identity provider); this only verifies the short HS256 session
+// delegated to the configured OIDC identity provider; this only verifies the short HS256 session
 // minted by /auth/callback. Fail closed: no/invalid session -> /login.
 // Shape copied from the netstats reference (the basePath deviations are load-bearing).
 import { type NextRequest, NextResponse } from "next/server";
@@ -40,7 +40,7 @@ export async function middleware(request: NextRequest) {
   // Cloudflare. Through the Vercel apex rewrite the header is absent and x-forwarded-host is the
   // original apex; through a Worker fetch Vercel overwrites x-forwarded-host with its plumbing
   // host, so without this precedence the guard below would 308 to canonical and loop. Same
-  // contract as prsa.me's templates/relying-party/src/proxy.ts (2026-09-07). Custom headers pass
+  // contract as the relying-party proxy template (2026-09-07). Custom headers pass
   // through Vercel untouched.
   const host =
     request.headers.get("x-cf-mount-host") ??
@@ -115,7 +115,7 @@ export async function middleware(request: NextRequest) {
       // Locked. A top-level navigation re-auths through the zero-click broker hop: an active
       // broker seat resolves silently, an idle one costs one passkey tap - either way `next`
       // lands the owner back HERE. A background fetch gets 423 so client code can tell locked
-      // from signed-out (the shared SessionLockBanner in @prsa/ui reads exactly this).
+      // from signed-out (a shared session-lock banner can read exactly this).
       if (!isNavigationRequest(request.headers)) {
         return new NextResponse(JSON.stringify({ error: "locked" }), {
           status: 423,

@@ -1,5 +1,5 @@
-// prsa.me OIDC callback. Verifies the returned state against the signed transaction cookie,
-// exchanges the code (+ PKCE verifier) for tokens at prsa.me, verifies the RS256 id_token, and
+// OIDC callback. Verifies the returned state against the signed transaction cookie,
+// exchanges the code (+ PKCE verifier) for tokens at the issuer, verifies the RS256 id_token, and
 // only when the identity is the owner mints the local owner-session cookie. Every failure lands
 // back on /login with a reason and clears the transaction cookie.
 import { NextResponse } from "next/server";
@@ -79,9 +79,8 @@ export async function GET(request: Request) {
     const claims = await verifyIdToken(idToken, tx.nonce, flow.issuer);
     email = claims.email;
     sub = claims.sub;
-    // P1 (2026-08-11): the broker's own "Remember for 30 days" choice, not re-decided here -
-    // see @prsa/auth/persist.ts (broker) and lib/auth/session.ts (this RP's own cookie Max-Age,
-    // which this claim now drives instead of a fixed per-app constant).
+    // The broker's own "Remember for 30 days" choice, not re-decided here.
+    // lib/auth/session.ts uses this claim for the RP cookie Max-Age instead of a fixed constant.
     persist = claims.persist === true;
   } catch {
     return backToLogin("bad_id_token");

@@ -1,8 +1,8 @@
 // Server-side owner guard for route handlers and server components (second auth layer after the
 // edge middleware). A direct request to /api/* bypasses any client gate, so every route that
 // returns private data must call requireOwner() and bail on a non-owner. Identity comes from the
-// prsa.me OIDC session cookie minted by /auth/callback; MFA (passkey / TOTP) was already enforced
-// upstream on prsa.me before it issued the id_token.
+// OIDC session cookie minted by /auth/callback; MFA (passkey / TOTP) was already enforced
+// upstream on the identity provider before it issued the id_token.
 import { cookies } from "next/headers";
 import { verifySession, SESSION_COOKIE } from "@/lib/auth/session";
 import { isOwnerEmail } from "@/lib/auth/owner";

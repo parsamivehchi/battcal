@@ -1,9 +1,9 @@
-// Begin "Sign in with prsa.me": mint a PKCE challenge + state + nonce, stash them in a signed
+// Begin OIDC sign-in: mint a PKCE challenge + state + nonce, stash them in a signed
 // short-lived cookie, and redirect to the broker's authorization endpoint. The broker enforces
 // the owner's password + passkey/TOTP (AAL2) before it will issue a code back to /auth/callback.
 //
 // Host-aware: the flow's endpoints derive from the apex that served this request (oidcFor), so a
-// pmcdn.me visitor's whole round trip stays on pmcdn.me. The chosen issuer rides in the signed
+// visitor's whole round trip stays on the host they asked for. The chosen issuer rides in the signed
 // transaction cookie so /auth/callback redeems and verifies against the same apex.
 //
 // `next`: proxy.ts's auto-start redirect (and the /login card's manual button, unchanged) may
@@ -19,6 +19,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const flow = oidcFor(req.headers.get("x-forwarded-host") ?? req.nextUrl.host);
+  if (!flow.issuer || !flow.authorizeUrl) {
+    const login = req.nextUrl.clone();
+    login.pathname = "/login";
+    login.search = "error=token_exchange";
+    return NextResponse.redirect(login);
+  }
   const { verifier, challenge } = pkce();
   const state = randToken();
   const nonce = randToken();

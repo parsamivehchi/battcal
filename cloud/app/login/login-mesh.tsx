@@ -6,8 +6,8 @@
 // dependency at all: this is the very first screen the owner ever hits.
 //
 // CANONICAL SOURCE: templates/relying-party/src/app/login/login-mesh.tsx, distributed verbatim
-// by scripts/sync-rp-login.mjs to every roster app INCLUDING the prsa.me portal. Edit the
-// TEMPLATE, not the copies. Because it lands in external repos that vendor @prsa/theme
+// by the login-card sync script to every roster app. Edit the
+// TEMPLATE, not the copies. Because it lands in external repos that vendor the theme kit
 // differently, this file may import ONLY React and may use NO Tailwind classes - the RP card is
 // deliberately self-contained (inline <style>, no host CSS), so the canvas sizes itself with
 // inline styles and every guard below (reduced motion included) is inlined rather than hooked.
@@ -24,7 +24,7 @@
 // Reduced motion is a REAL branch, not a CSS override: no loop runs, one still drawing is made per
 // resize or theme change. It is REACTIVE to the OS setting being changed mid-session.
 //
-// A sign-in control opts in to raising the tide with the data-prsa-tide attribute.
+// A sign-in control opts in to raising the tide with the data-login-tide attribute.
 import { useEffect, useRef } from "react";
 
 /** Height between two neighbouring contour lines, in field units (the field spans about -1.5 to 1.5). */
@@ -42,7 +42,7 @@ const FRAME_MS = 1000 / 30;
 /** Quiet time before the drift winds down, and how long winding down (or back up) takes. */
 const IDLE_MS = 12_000;
 const EASE_MS = 3_000;
-const TIDE_CONTROL = "[data-prsa-tide]";
+const TIDE_CONTROL = "[data-login-tide]";
 
 // The land: a few long waves added together, [x frequency, y frequency, drift speed, phase,
 // height]. No randomness, so the still drawing is the same every time and a resize never

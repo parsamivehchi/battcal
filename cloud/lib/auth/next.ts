@@ -5,9 +5,8 @@
 // auto-start (proxy.ts), what destination survives the round trip (proxy.ts + /auth/start), and
 // sanitizing that destination against an attacker-controlled query param (/auth/start).
 //
-// Duplicated rather than imported from @prsa/auth: this app is a standalone OIDC relying party
-// (the template is vendored into external repos with no workspace access - see the APEX_HOSTS
-// duplication note in oidc.ts for the same constraint).
+// Duplicated rather than imported from a shared auth package: this app is a standalone OIDC relying party
+// (the template is vendored into external repos with no workspace access).
 
 /** True for a genuine full-page browser navigation. Sec-Fetch-Mode is a Fetch Metadata request
  *  header every modern browser sets on the request itself (not spoofable via app code): "navigate"
@@ -35,7 +34,7 @@ export function isNavigationRequest(headers: { get(name: string): string | null 
 
 /** Builds the post-login `next=` destination for a gated navigation, re-prepending the app's
  *  basePath. `pathname` must already be basePath-STRIPPED (as Next's NextURL reports it) - the
- *  live bug this mirrors: @prsa/auth's signedOutLoginUrl was fixed for exactly this (PR #29) after
+ *  live bug this mirrors: the shared signedOutLoginUrl helper was fixed for exactly this after
  *  building `next=` from pathname alone dropped the basePath entirely on a bare app-root visit and
  *  pointed at the wrong app's path one level deeper. Returns null for the bare app root (no path,
  *  no query beyond it): that is already where BASE (the callback's default landing spot) points,
@@ -49,7 +48,7 @@ export function nextDestFor(basePath: string, pathname: string, search: string):
 /** Sanitizes the `next` query param read on /auth/start. It arrives from a public, unauthenticated
  *  GET (a crafted link to /<app>/auth/start?next=https://evil.com reaches this route the same way
  *  /login always has), so only a same-origin RELATIVE path may survive into the signed tx cookie
- *  and the eventual post-login redirect. Mirrors @prsa/auth's safe-next.ts (sanitizeNext) exactly.
+ *  and the eventual post-login redirect. Mirrors the shared safe-next sanitizeNext helper.
  *
  *  Unlike that version (which always returns a redirectable "/" fallback for its call site), this
  *  returns null for "no safe destination" so /auth/start and /auth/callback can tell "carry

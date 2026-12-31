@@ -1,6 +1,6 @@
 // Sign-out. POST-only (a GET must never mutate the session - link prefetchers would log the
-// owner out). Clears the local owner-session cookie and lands on /login. (The prsa.me session
-// itself is unaffected; the owner stays signed in to the identity provider.)
+// owner out). Clears the local owner-session cookie and lands on /login. (The identity-provider
+// session itself is unaffected; the owner stays signed in there.)
 import { NextResponse } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth/session";
 import { OIDC } from "@/lib/auth/oidc";

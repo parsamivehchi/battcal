@@ -1,6 +1,6 @@
-// Owner-session cookie for the prsa.me OIDC relying-party flow. battcal holds no auth session of its
-// own: prsa.me is the identity provider (password + passkey + TOTP, with MFA enforced there). After
-// /auth/callback verifies the prsa.me id_token, we mint this short HS256 cookie; the edge middleware
+// Owner-session cookie for the OIDC relying-party flow. battcal holds no auth session of its
+// own: the configured issuer is the identity provider (password + passkey + TOTP, with MFA enforced there). After
+// /auth/callback verifies the issuer id_token, we mint this short HS256 cookie; the edge middleware
 // (proxy.ts) and requireOwner() verify it. Signed with SESSION_SECRET, which is server-only and
 // inlined into the edge bundle at build time.
 import { SignJWT, jwtVerify } from "jose";
@@ -29,7 +29,7 @@ export function idleMs(): number {
 export const SESSION_REFRESH_MS = 5 * 60 * 1000;
 
 // Local dev escape: without SESSION_SECRET configured (the common case for `next dev` without
-// wiring the full prsa.me OIDC round-trip locally), the gate fails closed and every route
+// wiring the full OIDC round-trip locally), the gate fails closed and every route
 // redirects to /login with no way to see the UI. NODE_ENV is "production" in every deployed
 // environment (Vercel sets it), so this can never activate outside a local dev server - prod
 // stays fail-closed regardless.
@@ -81,15 +81,9 @@ export async function verifySession(token: string | undefined | null): Promise<V
   }
 }
 
-// Seconds remaining until the session cookie's JWT expires. Upstreamed here 2026-08-11 (P1
-// closure-rule fix): squared-dashboard had grown this locally to back a session-timer ping
-// (public/assets/app.v1.3.js -> GET /api/auth/session, warns the owner before a forced sign-out)
-// and it was never part of the canonical template, so bringing session.ts's sync to EVERY target
-// (not just in-repo apps) would otherwise have deleted a real, in-use export out from under it.
-// Generically useful for any RP that wants the same warning, and harmless for the ones that
-// don't (an unused export costs nothing) - upstreaming beats leaving squared-dashboard as a
-// permanently hand-diverged fork. Same fail-safe contract as verifySession: null on anything
-// wrong, never throws.
+// Seconds remaining until the session cookie's JWT expires. Useful for any RP that wants to
+// warn the owner before a forced sign-out. Same fail-safe contract as verifySession: null on
+// anything wrong, never throws.
 export async function sessionRemaining(token: string | undefined | null): Promise<number | null> {
   if (!token) return null;
   try {

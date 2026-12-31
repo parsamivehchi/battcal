@@ -1,6 +1,6 @@
 // Server-only Supabase access. The battcal_* tables have RLS enabled with no policies, so they
 // are reachable ONLY with the service-role key - which lives in a server env var and never
-// reaches the browser. The platform (mivehchi.dev) gates all of /battcal behind prsa.me SSO, so
+// reaches the browser. The platform (mivehchi.dev) gates all of /battcal behind owner OIDC SSO, so
 // by the time a request reaches these route handlers the caller is already the owner; the routes
 // still call requireOwner() as the second layer.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
