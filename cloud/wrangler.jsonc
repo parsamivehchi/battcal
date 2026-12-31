@@ -13,10 +13,17 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  // UNROUTED on purpose (this deploy, per the task): no routes/zone keys, so the build lives
-  // only at the workers.dev-disabled default host until an owner attaches a real route.
+  // Live route: mivehchi.dev/battcal*. workers.dev stays off. versions upload does not
+  // change triggers; keep this route in config so a later wrangler deploy/triggers deploy
+  // does not drop the mount.
   "workers_dev": false,
   "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "mivehchi.dev/battcal*",
+      "zone_name": "mivehchi.dev"
+    }
+  ],
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
